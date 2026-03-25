@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bridge QC — General Servicing Review</title>
+<style>
+:root {
+  --navy: #1B2A4A;
+  --blue: #2C5F8A;
+  --light-blue: #4A90C4;
+  --teal: #2A9D8F;
+  --green: #27AE60;
+  --red: #C0392B;
+  --orange: #E67E22;
+  --purple: #8E44AD;
+  --gold: #F39C12;
+  --gray: #95A5A6;
+  --light-gray: #ECF0F1;
+  --dark: #2C3E50;
+  --white: #FFFFFF;
+  --sidebar-w: 240px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--light-gray); color: var(--dark); }
+
+/* LOGIN */
+.login-screen { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%); }
+.login-box { background: var(--white); border-radius: 12px; padding: 40px; width: 380px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+.login-box h1 { color: var(--navy); font-size: 22px; margin-bottom: 4px; }
+.login-box .subtitle { color: var(--gray); font-size: 13px; margin-bottom: 28px; }
+.login-box label { display: block; font-size: 12px; font-weight: 600; color: var(--dark); margin-bottom: 4px; margin-top: 14px; }
+.login-box select, .login-box input { width: 100%; padding: 10px 12px; border: 1.5px solid #ddd; border-radius: 6px; font-size: 14px; }
+.login-box button { width: 100%; padding: 12px; margin-top: 24px; background: var(--navy); color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.login-box button:hover { background: var(--blue); }
+
+/* LAYOUT */
+.app { display: none; height: 100vh; }
+.app.active { display: flex; }
+.sidebar { width: var(--sidebar-w); background: var(--navy); color: white; display: flex; flex-direction: column; flex-shrink: 0; }
+.sidebar-header { padding: 18px 16px 12px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.sidebar-header h2 { font-size: 16px; margin-bottom: 2px; }
+.sidebar-header .user-info { font-size: 11px; color: var(--gray); }
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.sidebar-nav .nav-section { padding: 8px 16px 4px; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--gray); }
+.sidebar-nav a { display: flex; align-items: center; padding: 9px 16px; color: rgba(255,255,255,0.7); text-decoration: none; font-size: 13px; cursor: pointer; transition: all 0.15s; gap: 8px; }
+.sidebar-nav a:hover { background: rgba(255,255,255,0.08); color: white; }
+.sidebar-nav a.active { background: rgba(255,255,255,0.15); color: white; font-weight: 600; border-left: 3px solid var(--teal); }
+.sidebar-nav a .badge { margin-left: auto; background: var(--red); color: white; font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 700; }
+.sidebar-nav a .badge.pass { background: var(--green); }
+.sidebar-nav a .badge.pending { background: var(--gold); }
+.sidebar-footer { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+.sidebar-footer button { width: 100%; padding: 8px; background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 12px; }
+.sidebar-footer button:hover { background: rgba(255,255,255,0.2); }
+
+/* MAIN CONTENT */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { background: white; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #ddd; flex-shrink: 0; }
+.topbar h1 { font-size: 18px; color: var(--navy); }
+.topbar .loan-indicator { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dark); }
+.topbar .loan-indicator .status { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.topbar .loan-indicator .status.in-progress { background: #FFF3CD; color: #856404; }
+.topbar .loan-indicator .status.complete { background: #D4EDDA; color: #155724; }
+.content { flex: 1; overflow-y: auto; padding: 24px; }
+
+/* PAGES */
+.page { display: none; }
+.page.active { display: block; }
+
+/* CARDS */
+.card { background: white; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 16px; }
+.card-header { padding: 14px 20px; border-bottom: 1px solid var(--light-gray); display: flex; align-items: center; justify-content: space-between; }
+.card-header h3 { font-size: 14px; color: var(--navy); }
+.card-header .tag { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+.card-header .tag.cfpb { background: #E8F4FD; color: var(--blue); }
+.card-header .tag.fha { background: #FDE8E8; color: var(--red); }
+.card-header .tag.va { background: #E8FDE8; color: var(--green); }
+.card-body { padding: 20px; }
+
+/* FORMS */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.form-group { display: flex; flex-direction: column; }
+.form-group label { font-size: 11px; font-weight: 600; color: var(--dark); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+.form-group label .req { color: var(--red); }
+.form-group input, .form-group select, .form-group textarea {
+  padding: 8px 10px; border: 1.5px solid #ddd; border-radius: 5px; font-size: 13px; font-family: inherit;
+  transition: border-color 0.15s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--blue); outline: none; }
+.form-group .helper { font-size: 10px; color: var(--gray); margin-top: 2px; }
+.form-group.match input { border-color: var(--green); background: #F0FFF0; }
+.form-group.mismatch input { border-color: var(--red); background: #FFF0F0; }
+
+/* SECTION HEADERS */
+.section-header { background: var(--navy); color: white; padding: 10px 20px; border-radius: 6px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+.section-header h4 { font-size: 13px; font-weight: 600; }
+.section-header .icon { font-size: 16px; }
+
+/* TABLES */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { background: var(--navy); color: white; padding: 10px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--light-gray); }
+tr:hover { background: #F8F9FA; }
+.status-pill { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.status-pill.pass { background: #D4EDDA; color: #155724; }
+.status-pill.fail { background: #F8D7DA; color: #721C24; }
+.status-pill.pending { background: #FFF3CD; color: #856404; }
+.status-pill.na { background: var(--light-gray); color: var(--gray); }
+
+/* BUTTONS */
+.btn { padding: 8px 18px; border: none; border-radius: 5px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.btn-primary { background: var(--navy); color: white; }
+.btn-primary:hover { background: var(--blue); }
+.btn-success { background: var(--green); color: white; }
+.btn-success:hover { background: #219A52; }
+.btn-danger { background: var(--red); color: white; }
+.btn-danger:hover { background: #A93226; }
+.btn-outline { background: transparent; border: 1.5px solid var(--navy); color: var(--navy); }
+.btn-outline:hover { background: var(--navy); color: white; }
+.btn-group { display: flex; gap: 8px; margin-top: 16px; }
+
+/* COMPARISON RESULTS */
+.comparison-grid { display: grid; grid-template-columns: 1fr 1fr 120px; gap: 0; border: 1.5px solid #ddd; border-radius: 6px; overflow: hidden; }
+.comparison-grid .col-header { background: var(--navy); color: white; padding: 10px 14px; font-size: 12px; font-weight: 600; text-align: center; }
+.comparison-grid .col-header.doc { background: var(--blue); }
+.comparison-grid .col-header.data { background: var(--light-blue); }
+.comparison-grid .col-header.result { background: var(--teal); }
+.comparison-row { display: contents; }
+.comparison-row > div { padding: 8px 14px; border-bottom: 1px solid var(--light-gray); font-size: 13px; display: flex; align-items: center; }
+.comparison-row > div:nth-child(3) { justify-content: center; font-weight: 600; }
+.comparison-row.pass > div { background: #F0FFF0; }
+.comparison-row.fail > div { background: #FFF0F0; }
+.comparison-row .field-label { font-weight: 600; color: var(--dark); margin-right: 8px; font-size: 11px; min-width: 100px; }
+
+/* DASHBOARD STATS */
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.stat-card { background: white; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); text-align: center; border-top: 3px solid var(--navy); }
+.stat-card .number { font-size: 28px; font-weight: 700; color: var(--navy); }
+.stat-card .label { font-size: 11px; color: var(--gray); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-card.green { border-top-color: var(--green); }
+.stat-card.green .number { color: var(--green); }
+.stat-card.red { border-top-color: var(--red); }
+.stat-card.red .number { color: var(--red); }
+.stat-card.gold { border-top-color: var(--gold); }
+.stat-card.gold .number { color: var(--gold); }
+
+/* QUESTIONS */
+.question-block { background: white; border-radius: 6px; border: 1.5px solid var(--light-gray); padding: 14px 18px; margin-bottom: 10px; }
+.question-block .q-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.question-block .q-text { font-size: 13px; color: var(--dark); flex: 1; line-height: 1.4; }
+.question-block .q-ref { font-size: 10px; color: var(--gray); white-space: nowrap; }
+.question-block .q-answer { margin-top: 10px; display: flex; gap: 8px; align-items: center; }
+.question-block .q-answer select { padding: 6px 10px; border: 1.5px solid #ddd; border-radius: 5px; font-size: 13px; min-width: 130px; }
+.question-block .q-answer input { flex: 1; padding: 6px 10px; border: 1.5px solid #ddd; border-radius: 5px; font-size: 13px; }
+.question-block.na { opacity: 0.5; }
+.question-block .na-label { background: var(--light-gray); color: var(--gray); padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+
+/* FINDING FORM */
+.finding-card { border-left: 4px solid var(--red); }
+.finding-preview { background: #FFF8F0; border: 1px solid var(--orange); border-radius: 6px; padding: 14px; margin-top: 12px; }
+.finding-preview h5 { font-size: 12px; color: var(--orange); margin-bottom: 6px; }
+.finding-preview p { font-size: 13px; color: var(--dark); line-height: 1.5; }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .sidebar { width: 200px; }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-box">
+    <h1>Bridge QC Platform</h1>
+    <p class="subtitle">General Servicing Quality Control Review System</p>
+    <label>Select User</label>
+    <select id="loginUser">
+      <option value="">Choose your login...</option>
+      <option value="analyst1">Analyst — Sarah Mitchell</option>
+      <option value="analyst2">Analyst — James Ortega</option>
+      <option value="supervisor">Supervisor — Sheri Yates</option>
+    </select>
+    <label>Password</label>
+    <input type="password" id="loginPass" placeholder="Enter password" value="bridge2026">
+    <button onclick="doLogin()">Sign In</button>
+    <p style="font-size:10px;color:var(--gray);margin-top:12px;text-align:center;">Phase 1 Prototype — Default password: bridge2026</p>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="app" class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>Bridge QC</h2>
+      <div class="user-info" id="sidebarUser">Analyst — Sarah Mitchell</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Workflow</div>
+      <a onclick="showPage('dashboard')" id="nav-dashboard" class="active">&#9632; Dashboard</a>
+      <a onclick="showPage('loanselection')" id="nav-loanselection">&#9632; Loan Selection</a>
+      <a onclick="showPage('docentry')" id="nav-docentry">&#9632; Doc Entry</a>
+      <a onclick="showPage('dataentry')" id="nav-dataentry">&#9632; Data Entry</a>
+      <a onclick="showPage('automation')" id="nav-automation">&#9632; Automation<span class="badge pending" id="autoBadge" style="display:none;">0</span></a>
+      <div class="nav-section">Review</div>
+      <a onclick="showPage('gsmain')" id="nav-gsmain">&#9632; GS Main Questions</a>
+      <a onclick="showPage('statebreakdown')" id="nav-statebreakdown">&#9632; State Breakdown</a>
+      <a onclick="showPage('morequestions')" id="nav-morequestions">&#9632; More Questions</a>
+      <div class="nav-section">Results</div>
+      <a onclick="showPage('findings')" id="nav-findings">&#9632; Findings<span class="badge" id="findingsBadge" style="display:none;">0</span></a>
+      <a onclick="showPage('supervisor')" id="nav-supervisor" style="display:none;">&#9632; Supervisor Review</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="loan-indicator">
+        <span id="activeLoanLabel">No loan selected</span>
+        <span class="status in-progress" id="loanStatus" style="display:none;">In Progress</span>
+      </div>
+    </div>
+    <div class="content" id="contentArea">
+
+      <!-- ========== DASHBOARD ========== -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-row">
+          <div class="stat-card"><div class="number" id="statTotal">0</div><div class="label">Total Reviews</div></div>
+          <div class="stat-card green"><div class="number" id="statPass">0</div><div class="label">Passed</div></div>
+          <div class="stat-card red"><div class="number" id="statFail">0</div><div class="label">Failed</div></div>
+          <div class="stat-card gold"><div class="number" id="statPending">0</div><div class="label">In Progress</div></div>
+          <div class="stat-card"><div class="number" id="statPassRate">--</div><div class="label">Pass Rate</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Recent Reviews</h3></div>
+          <div class="card-body">
+            <table>
+              <thead><tr><th>Ref</th><th>Loan #</th><th>Type</th><th>State</th><th>Analyst</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="dashboardTable"><tr><td colspan="7" style="text-align:center;color:var(--gray);padding:30px;">No reviews yet. Start by selecting a loan.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== LOAN SELECTION ========== -->
+      <div class="page" id="page-loanselection">
+        <div class="card">
+          <div class="card-header"><h3>Loan Selection &amp; Setup</h3><span class="tag cfpb">CFPB &sect; 1026.41</span></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Reference Number <span class="req">*</span></label>
+                <input type="text" id="loanRef" placeholder="e.g., Ref 1">
+              </div>
+              <div class="form-group">
+                <label>Loan Number <span class="req">*</span></label>
+                <input type="text" id="loanNumber" placeholder="Enter loan number">
+              </div>
+              <div class="form-group">
+                <label>Loan Type / Insurer <span class="req">*</span></label>
+                <select id="loanType">
+                  <option value="">Select...</option>
+                  <option value="FHA">FHA</option>
+                  <option value="VA">VA</option>
+                  <option value="FNMA">FNMA (Fannie Mae)</option>
+                  <option value="FHLMC">FHLMC (Freddie Mac)</option>
+                  <option value="USDA">USDA</option>
+                  <option value="GNMA">GNMA (Ginnie Mae)</option>
+                  <option value="184">Section 184 Indian Housing</option>
+                  <option value="Conventional">Conventional</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Next Payment Due Date</label>
+                <input type="date" id="loanDueDate">
+              </div>
+              <div class="form-group">
+                <label>Property State <span class="req">*</span></label>
+                <select id="loanState">
+                  <option value="">Select state...</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>First Due Date</label>
+                <input type="date" id="loanFirstDue">
+              </div>
+              <div class="form-group">
+                <label>Client Code</label>
+                <input type="text" id="clientCode" placeholder="e.g., MOR">
+              </div>
+              <div class="form-group">
+                <label>Review Month</label>
+                <input type="month" id="reviewMonth">
+              </div>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" onclick="startReview()">Start Review</button>
+              <button class="btn btn-outline" onclick="clearLoanSelection()">Clear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== DOC ENTRY ========== -->
+      <div class="page" id="page-docentry">
+        <div class="card">
+          <div class="card-header"><h3>Document Entry — Billing Statement Review</h3><span class="tag cfpb">From Physical Document</span></div>
+          <div class="card-body">
+
+            <div class="section-header"><span class="icon">&#128196;</span><h4>Statement Details</h4></div>
+            <div class="form-grid">
+              <div class="form-group"><label>Billing Statement Date <span class="req">*</span></label><input type="date" id="doc_stmtDate"></div>
+              <div class="form-group"><label>Date Range Start <span class="req">*</span></label><input type="date" id="doc_dateStart"></div>
+              <div class="form-group"><label>Date Range End <span class="req">*</span></label><input type="date" id="doc_dateEnd"></div>
+              <div class="form-group"><label>Account Status</label><select id="doc_acctStatus"><option value="">Select...</option><option value="Current">Current</option><option value="Delinquent">Delinquent</option></select></div>
+            </div>
+
+            <div class="section-header" style="margin-top:18px;"><span class="icon">&#127968;</span><h4>Account Information</h4></div>
+            <div class="form-grid">
+              <div class="form-group"><label>Unpaid Principal Balance (UPB)</label><input type="number" step="0.01" id="doc_upb" placeholder="$0.00"></div>
+              <div class="form-group"><label>Current Escrow Balance</label><input type="number" step="0.01" id="doc_escrowBal" placeholder="$0.00"></div>
+              <div class="form-group"><label>Maturity Date</label><input type="date" id="doc_maturityDate"></div>
+              <div class="form-group"><label>Interest Rate</label><input type="number" step="0.001" id="doc_intRate" placeholder="e.g., 6.500"></div>
+              <div class="form-group"><label>Due Date on Statement</label><input type="date" id="doc_dueDate"></div>
+            </div>
+
+            <div class="section-header" style="margin-top:18px;"><span class="icon">&#127968;</span><h4>Property Information</h4></div>
+            <div class="form-grid">
+              <div class="form-group"><label>Street Address</label><input type="text" id="doc_street" placeholder="123 Main St"></div>
+              <div class="form-group"><label>City</label><input type="text" id="doc_city"></div>
+              <div class="form-group"><label>State</label><input type="text" id="doc_state" maxlength="2" placeholder="XX"></div>
+              <div class="form-group"><label>Zip Code</label><input type="text" id="doc_zip" maxlength="10"></div>
+            </div>
+
+            <div class="section-header" style="margin-top:18px;"><span class="icon">&#128176;</span><h4>Explanation of Amount Due</h4></div>
+            <div class="form-grid">
+              <div class="form-group"><label>Principal &amp; Interest (P&amp;I)</label><input type="number" step="0.01" id="doc_pi" placeholder="$0.00"></div>
+              <div class="form-group"><label>Escrow Amount</label><input type="number" step="0.01" id="doc_escrow" placeholder="$0.00"></div>
+              <div class="form-group"><label>Total Monthly Payment</label><input type="number" step="0.01" id="doc_totalPmt" placeholder="$0.00" style="font-weight:700;"></div>
+              <div class="form-group"><label>Late Charge / Fee</label><input type="number" step="0.01" id="doc_lateFee" placeholder="$0.00"></div>
+              <div class="form-group"><label>Other Fees</label><input type="number" step="0.01" id="doc_otherFees" placeholder="$0.00"></div>
+              <div class="form-group"><label>Total Amount Due</label><input type="number" step="0.01" id="doc_totalDue" placeholder="$0.00" style="font-weight:700;"></div>
+            </div>
+
+            <div class="section-header" style="margin-top:18px;"><span class="icon">&#128260;</span><h4>Transaction Activity (within date range)</h4></div>
+            <div id="doc_transactions">
+              <div class="form-grid" style="grid-template-columns: 120px 1fr 120px 80px; align-items: end; margin-bottom: 6px;">
+                <div class="form-group"><label>Date</label><input type="date" class="doc_txn_date"></div>
+                <div class="form-group"><label>Description</label><input type="text" class="doc_txn_desc" placeholder="Payment, Fee, Escrow Disb..."></div>
+                <div class="form-group"><label>Amount</label><input type="number" step="0.01" class="doc_txn_amt" placeholder="$0.00"></div>
+                <div class="form-group"><label>&nbsp;</label><button class="btn btn-outline" onclick="addDocTransaction()" style="padding:6px 10px;">+ Add</button></div>
+              </div>
+            </div>
+            <div id="doc_txn_list" style="margin-top:8px;"></div>
+
+            <div class="section-header" style="margin-top:18px;"><span class="icon">&#128200;</span><h4>Past Payment Breakdown (Paid Last Month)</h4></div>
+            <div class="form-grid">
+              <div class="form-group"><label>Principal</label><input type="number" step="0.01" id="doc_pastPrincipal" placeholder="$0.00"></div>
+              <div class="form-group"><label>Interest</label><input type="number" step="0.01" id="doc_pastInterest" placeholder="$0.00"></div>
+              <div class="form-group"><label>Escrow</label><input type="number" step="0.01" id="doc_pastEscrow" placeholder="$0.00"></div>
+              <div class="form-group"><label>Other</label><input type="number" step="0.01" id="doc_pastOther" placeholder="$0.00"></div>
+              <div class="form-group"><label>Fees</label><input type="number" step="0.01" id="doc_pastFees" placeholder="$0.00"></div>
+              <div class="form-group"><label>Unapplied</label><input type="number" step="0.01" id="doc_pastUnapplied" placeholder="$0.00"></div>
+              <div class="form-group"><label>Total Payment</label><input type="number" step="0.01" id="doc_pastTotal" placeholder="$0.00" style="font-weight:700;"></div>
+            </div>
+
+            <div class="btn-group">
+              <button class="btn btn-primary" onclick="saveDocEntry()">Save Doc Entry</button>
+              <button class="btn btn-outline" onclick="showPage('dataentry')">Next: Data Entry &#8594;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== DATA ENTRY ========== -->
+      <div class="page" id="page-dataentry">
+        <div class="card">
+          <div class="card-header"><h3>Data Entry — Servicing System Review</h3><span class="tag cfpb">From Client System</span></div>
+          <div class="card-body">
+
+            <div class="section-header" style="background:var(--light-blue);"><span class="icon">&#128421;</span><h4>System Source</h4></div>
+            <div class="form-grid" style="margin-bottom:14px;">
+              <div class="form-group"><label>Servicing Platform</label>
+                <select id="data_platform"><option value="">Select...</option><option value="MSP">MSP</option><option value="Webdirect">Webdirect</option><option value="Fiserv">Fiserv</option><option value="SIME">SIME</option><option value="Other">Other</option></select>
+              </div>
+            </div>
+
+            <div class="section-header" style="background:var(--light-blue);"><span class="icon">&#127968;</span><h4>Account Information (from system)</h4></div>
+            <div class="form-grid">
+              <div class="form-group"><label>UPB</label><input type="number" step="0.01" id="data_upb" placeholder="$0.00"></div>
+              <div class="form-group"><label>Current Escrow Balance</label><input type="number" step="0.01" id="data_escrowBal" placeholder="$0.00"></div>
+              <div class="form-group"><label>Maturity Date</label><input type="date" id="data_maturityDate"></div>
+              <div class="form-group"><label>Interest Rate</label><input type="number" step="0.001" id="data_intRate" placeholder="e.g., 6.500"></div>
+              <div class="form-group"><label>Due Date</label><input type="date" id="data_dueDate"></div>
+            </div>
+
+            <div class="section-header" style="margin-top:18px;background:var(--light-blue);"><span class="icon">&#127968;</span><h4>Property Information (from system)</h4></div>
+            <div class="form-grid">
+              <div class="form-group"><label>Street Address</label><input type="text" id="data_street"></div>
+              <div class="form-group"><label>City</label><input type="text" id="data_city"></div>
+              <div class="form-group"><label>State</label><input type="text" id="data_state" maxlength="2"></div>
+              <div class="form-group"><label>Zip Code</label><input type="text" id="data_zip" maxlength="10"></div>
+            </div>
+
+            <div class="section-header" style="margin-top:18px;background:var(--light-blue);"><span class="icon">&#128176;</span><h4>Payment Details (from system)</h4></div>
+            <div class="form-grid">
+              <div class="form-group"><label>P&amp;I Amount</label><input type="number" step="0.01" id="data_pi" placeholder="$0.00"></div>
+              <div class="form-group"><label>Escrow Amount</label><input type="number" step="0.01" id="data_escrow" placeholder="$0.00"></div>
+              <div class="form-group"><label>Total Monthly Payment</label><input type="number" step="0.01" id="data_totalPmt" placeholder="$0.00" style="font-weight:700;"></div>
+              <div class="form-group"><label>Late Charge</label><input type="number" step="0.01" id="data_lateFee" placeholder="$0.00"></div>
+              <div class="form-group"><label>Other Fees</label><input type="number" step="0.01" id="data_otherFees" placeholder="$0.00"></div>
+              <div class="form-group"><label>Total Amount Due</label><input type="number" step="0.01" id="data_totalDue" placeholder="$0.00" style="font-weight:700;"></div>
+            </div>
+
+            <div class="section-header" style="margin-top:18px;background:var(--light-blue);"><span class="icon">&#128260;</span><h4>Transaction Activity (from system — same date range)</h4></div>
+            <div id="data_transactions">
+              <div class="form-grid" style="grid-template-columns: 120px 1fr 120px 80px; align-items: end; margin-bottom: 6px;">
+                <div class="form-group"><label>Date</label><input type="date" class="data_txn_date"></div>
+                <div class="form-group"><label>Description</label><input type="text" class="data_txn_desc" placeholder="Payment, Fee, Escrow Disb..."></div>
+                <div class="form-group"><label>Amount</label><input type="number" step="0.01" class="data_txn_amt" placeholder="$0.00"></div>
+                <div class="form-group"><label>&nbsp;</label><button class="btn btn-outline" onclick="addDataTransaction()" style="padding:6px 10px;">+ Add</button></div>
+              </div>
+            </div>
+            <div id="data_txn_list" style="margin-top:8px;"></div>
+
+            <div class="section-header" style="margin-top:18px;background:var(--light-blue);"><span class="icon">&#128200;</span><h4>Past Payment Breakdown (from system)</h4></div>
+            <div class="form-grid">
+              <div class="form-group"><label>Principal</label><input type="number" step="0.01" id="data_pastPrincipal" placeholder="$0.00"></div>
+              <div class="form-group"><label>Interest</label><input type="number" step="0.01" id="data_pastInterest" placeholder="$0.00"></div>
+              <div class="form-group"><label>Escrow</label><input type="number" step="0.01" id="data_pastEscrow" placeholder="$0.00"></div>
+              <div class="form-group"><label>Other</label><input type="number" step="0.01" id="data_pastOther" placeholder="$0.00"></div>
+              <div class="form-group"><label>Fees</label><input type="number" step="0.01" id="data_pastFees" placeholder="$0.00"></div>
+              <div class="form-group"><label>Unapplied</label><input type="number" step="0.01" id="data_pastUnapplied" placeholder="$0.00"></div>
+              <div class="form-group"><label>Total Payment</label><input type="number" step="0.01" id="data_pastTotal" placeholder="$0.00" style="font-weight:700;"></div>
+            </div>
+
+            <div class="section-header" style="margin-top:18px;background:var(--light-blue);"><span class="icon">&#128221;</span><h4>Contact Notes</h4></div>
+            <div class="form-grid" style="grid-template-columns:1fr;">
+              <div class="form-group"><label>Borrower Contact Notes (from system notes)</label><textarea id="data_contactNotes" rows="3" placeholder="Document any borrower contact found in system notes for this review period..."></textarea></div>
+            </div>
+
+            <div class="btn-group">
+              <button class="btn btn-primary" onclick="saveDataEntry()">Save Data Entry</button>
+              <button class="btn btn-success" onclick="runAutomation()">Run Comparison &#9654;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== AUTOMATION ========== -->
+      <div class="page" id="page-automation">
+        <div class="card">
+          <div class="card-header">
+            <h3>Automation — Doc vs. Data Comparison</h3>
+            <div>
+              <span class="status-pill" id="autoOverallStatus" style="font-size:14px;padding:6px 16px;">Pending</span>
+            </div>
+          </div>
+          <div class="card-body" id="automationResults">
+            <p style="text-align:center;color:var(--gray);padding:30px;">Complete Doc Entry and Data Entry first, then click "Run Comparison" to generate results.</p>
+          </div>
+        </div>
+        <div id="automationActions" style="display:none;">
+          <div class="btn-group">
+            <button class="btn btn-success" id="btnAcceptPass" onclick="acceptResult('pass')" style="display:none;">Accept Pass — Complete Review</button>
+            <button class="btn btn-danger" id="btnReviewFail" onclick="showPage('findings')" style="display:none;">Review Failures — Create Findings</button>
+            <button class="btn btn-outline" onclick="showPage('gsmain')">Continue to GS Main Questions &#8594;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== GS MAIN QUESTIONS ========== -->
+      <div class="page" id="page-gsmain">
+        <div class="card">
+          <div class="card-header"><h3>General Servicing — Main Review Questions</h3><span class="tag cfpb">CFPB</span></div>
+          <div class="card-body" id="gsMainQuestions"></div>
+        </div>
+      </div>
+
+      <!-- ========== STATE BREAKDOWN ========== -->
+      <div class="page" id="page-statebreakdown">
+        <div class="card">
+          <div class="card-header"><h3>State Breakdown</h3></div>
+          <div class="card-body" id="stateBreakdownContent">
+            <p style="color:var(--gray);text-align:center;padding:20px;">Select a loan first. State requirements will auto-populate based on the property state.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== MORE QUESTIONS ========== -->
+      <div class="page" id="page-morequestions">
+        <div class="card">
+          <div class="card-header"><h3>More Questions — Situational Review</h3></div>
+          <div class="card-body" id="moreQuestionsContent"></div>
+        </div>
+      </div>
+
+      <!-- ========== FINDINGS ========== -->
+      <div class="page" id="page-findings">
+        <div class="card finding-card">
+          <div class="card-header"><h3>Finding Submission</h3><span class="tag" style="background:#FDE8E8;color:var(--red);">Replaces Formstack</span></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group"><label>Client Code</label><input type="text" id="find_clientCode" readonly></div>
+              <div class="form-group"><label>Loan Number</label><input type="text" id="find_loanNumber" readonly></div>
+              <div class="form-group"><label>Loan Type</label><input type="text" id="find_loanType" readonly></div>
+              <div class="form-group"><label>Department / Area</label>
+                <select id="find_dept"><option value="General Servicing">General Servicing</option><option value="Periodic Statement">Periodic Statement</option><option value="Escrow">Escrow</option><option value="Payment Processing">Payment Processing</option><option value="Borrower Contact">Borrower Contact</option></select>
+              </div>
+              <div class="form-group"><label>Finding Category</label>
+                <select id="find_category" onchange="updateFindingWording()">
+                  <option value="">Select...</option>
+                  <option value="txn_mismatch">Transaction activity does not match billing statement</option>
+                  <option value="pmt_mismatch">Payment amount on billing statement does not match system</option>
+                  <option value="date_mismatch">Due date on billing statement does not match system</option>
+                  <option value="upb_mismatch">UPB on billing statement does not match system</option>
+                  <option value="escrow_mismatch">Escrow amount does not match system</option>
+                  <option value="fee_mismatch">Fees on billing statement do not match system</option>
+                  <option value="addr_mismatch">Property address does not match system</option>
+                  <option value="past_pmt_mismatch">Past payment breakdown does not match system</option>
+                  <option value="content_missing">Required content missing from billing statement</option>
+                  <option value="other">Other — Describe below</option>
+                </select>
+              </div>
+              <div class="form-group"><label>Regulation</label>
+                <select id="find_regulation">
+                  <option value="CFPB § 1026.41">CFPB § 1026.41 — Periodic Statement</option>
+                  <option value="FHA 4000.1">FHA 4000.1</option>
+                  <option value="VA M 26-4">VA M 26-4</option>
+                  <option value="FNMA Guide">FNMA Servicing Guide</option>
+                  <option value="FHLMC Guide">FHLMC Servicing Guide</option>
+                  <option value="USDA HB-1-3555">USDA HB-1-3555</option>
+                  <option value="Section 184">Section 184 Indian Housing</option>
+                  <option value="RESPA">RESPA</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:12px;">
+              <label>Finding Description (Standard Wording)</label>
+              <textarea id="find_description" rows="4" placeholder="Select a category above for standard wording, or type custom description..."></textarea>
+            </div>
+            <div class="form-group" style="margin-top:8px;">
+              <label>Analyst Notes</label>
+              <textarea id="find_notes" rows="2" placeholder="Additional context or notes..."></textarea>
+            </div>
+            <div class="finding-preview" id="findingPreview" style="display:none;">
+              <h5>Finding Preview</h5>
+              <p id="findingPreviewText"></p>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-danger" onclick="submitFinding()">Submit Finding</button>
+              <button class="btn btn-outline" onclick="clearFinding()">Clear</button>
+            </div>
+            <div style="margin-top:20px;">
+              <h4 style="font-size:14px;color:var(--navy);margin-bottom:10px;">Submitted Findings</h4>
+              <table>
+                <thead><tr><th>ID</th><th>Loan #</th><th>Type</th><th>Category</th><th>Regulation</th><th>Status</th></tr></thead>
+                <tbody id="findingsTable"><tr><td colspan="6" style="text-align:center;color:var(--gray);">No findings submitted yet</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== SUPERVISOR REVIEW ========== -->
+      <div class="page" id="page-supervisor">
+        <div class="card">
+          <div class="card-header"><h3>Supervisor Review Dashboard</h3><span class="tag" style="background:#F0E6FA;color:var(--purple);">QC Oversight</span></div>
+          <div class="card-body">
+            <div class="stats-row">
+              <div class="stat-card"><div class="number" id="supTotal">0</div><div class="label">Total Reviews</div></div>
+              <div class="stat-card green"><div class="number" id="supPass">0</div><div class="label">Passed</div></div>
+              <div class="stat-card red"><div class="number" id="supFail">0</div><div class="label">With Findings</div></div>
+              <div class="stat-card"><div class="number" id="supFindings">0</div><div class="label">Total Findings</div></div>
+            </div>
+            <h4 style="font-size:14px;color:var(--navy);margin-bottom:10px;">All Reviews for QC Sampling</h4>
+            <table>
+              <thead><tr><th>Ref</th><th>Loan #</th><th>Type</th><th>Analyst</th><th>Auto Result</th><th># Findings</th><th>Sup. Review</th><th>Actions</th></tr></thead>
+              <tbody id="supervisorTable"><tr><td colspan="8" style="text-align:center;color:var(--gray);">No reviews to display</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// ================================================================
+// DATA STORE
+// ================================================================
+const STORE = {
+  currentUser: null,
+  currentReview: null,
+  reviews: [],
+  findings: [],
+  docTransactions: [],
+  dataTransactions: [],
+};
+
+const USERS = {
+  analyst1: { name: 'Sarah Mitchell', role: 'analyst' },
+  analyst2: { name: 'James Ortega', role: 'analyst' },
+  supervisor: { name: 'Sheri Yates', role: 'supervisor' },
+};
+
+const STATES = ['AL','AK','AZ','AR','CA','CO','CT','DC','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','PR','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'];
+
+const STATES_WITH_REGS = ['AK','AR','CA','CO','CT','DC','FL','GA','HI','IA','IN','KS','KY','LA','MA','MD','ME','MI','MN','MS','MT','NC','NY','OH','OR','PA','PR','RI','SC','SD','TN','TX','UT','VA','VT','WA','WI','WV'];
+
+const FINDING_WORDING = {
+  txn_mismatch: 'Transaction activity listed in the servicing system does not match the billing statement for the review period per CFPB § 1026.41.',
+  pmt_mismatch: 'The payment amount reflected on the periodic billing statement does not match the payment amount in the servicing system.',
+  date_mismatch: 'The due date on the periodic billing statement does not match the due date reflected in the servicing system.',
+  upb_mismatch: 'The unpaid principal balance (UPB) on the periodic billing statement does not match the UPB in the servicing system.',
+  escrow_mismatch: 'The escrow amount on the periodic billing statement does not match the escrow amount in the servicing system.',
+  fee_mismatch: 'Fees listed on the periodic billing statement do not match fees assessed in the servicing system.',
+  addr_mismatch: 'The property address on the periodic billing statement does not match the property address in the servicing system.',
+  past_pmt_mismatch: 'The past payment breakdown on the periodic billing statement does not match the payment application in the servicing system.',
+  content_missing: 'Required content per CFPB § 1026.41 is missing from the periodic billing statement.',
+};
+
+const GS_MAIN_QUESTIONS = [
+  { section: 'Borrower Contact', questions: [
+    { id: 'gs_verified', text: 'Was the borrower properly verified before the servicer released any account information?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'], qualifier: 'contact' },
+    { id: 'gs_knowledgeable', text: 'Was the person/people handling the calls generally knowledgeable and well trained?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'], qualifier: 'contact' },
+    { id: 'gs_skiptrace', text: 'Were any skip traces performed? If yes, was it warranted?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'], qualifier: 'contact' },
+    { id: 'gs_udaap', text: 'In your review of the notes, is there any concern of unfair, deceptive or abusive collection attempts (UDAAP)?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'], qualifier: 'contact' },
+    { id: 'gs_ivr', text: 'If the IVR was used, did it work correctly?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'], qualifier: 'contact' },
+  ]},
+  { section: 'Payment Processing', questions: [
+    { id: 'gs_followinstruction', text: "Did the servicer follow the borrower's payment instruction?", ref: 'CFPB', options: ['Yes','No','NA-Skip!'], qualifier: 'prepayment' },
+    { id: 'gs_prepayment', text: 'If a full advance monthly payment was received, was it applied correctly per borrower direction?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'], qualifier: 'prepayment' },
+    { id: 'gs_partialpmt', text: 'Was the partial payment applied to suspense or refunded back to the borrower? Was the correct letter sent?', ref: 'CFPB / VA', options: ['Yes - No Issues','No - Issues Found','NA-Skip!'], qualifier: 'partialpmt' },
+  ]},
+  { section: 'Periodic Statement', questions: [
+    { id: 'gs_stmtcontent', text: 'Does the periodic statement contain all required content per CFPB § 1026.41?', ref: 'CFPB § 1026.41', options: ['Yes','No','NA-Skip!'] },
+    { id: 'gs_duedate', text: 'Is the payment due date correct on the statement?', ref: 'CFPB § 1026.41', options: ['Yes','No','NA-Skip!'] },
+    { id: 'gs_pastbreakdown', text: 'Is the past payment breakdown included and accurate?', ref: 'CFPB § 1026.41', options: ['Yes','No','NA-Skip!'] },
+  ]},
+  { section: 'Fees & Charges', questions: [
+    { id: 'gs_feeitemized', text: 'Are fees properly itemized on the statement?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'], qualifier: 'fees' },
+    { id: 'gs_feeassessed', text: 'Were fees assessed properly and in accordance with applicable regulations?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'], qualifier: 'fees' },
+  ]},
+  { section: 'Additional', questions: [
+    { id: 'gs_disaster', text: 'Was there a disaster event affecting the borrower during the review period?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'] },
+    { id: 'gs_complaint', text: 'Was there a complaint filed during the review period?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'] },
+    { id: 'gs_addrchange', text: 'Was there an address change processed during the review period?', ref: 'CFPB', options: ['Yes','No','NA-Skip!'] },
+  ]},
+];
+
+const MORE_QUESTIONS = [
+  { id: 'mq_transfer', text: 'Did the servicer document a notice of any transfer of ownership in the period of review?', ref: 'All', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_retention', text: 'Is there any evidence the Servicer is not retaining documents for at least 3 years?', ref: 'All', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_discriminatory', text: 'Was there any evidence of discriminatory practices in the notes such as disparate treatment?', ref: 'All', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_lep', text: 'Were there any delays in servicing or problems related to communicating with a borrower with limited English proficiency (LEP)?', ref: 'All', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_prepayreject', text: 'Did the servicer reject any prepayment of the account made by the Borrower?', ref: 'All', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_feeallowable', text: 'Are fees and charges customary and in agreement with published fee schedules or advance notices to the borrower?', ref: 'All', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_charges', text: "Are any charges for out-of-pocket expenses charged to the borrower supported by an invoice?", ref: 'All', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_lateoptional', text: 'Was the account deemed late solely because of optional insurance or other optional product fees?', ref: 'All', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_h4h', text: 'Was there any activity related to H4H or other HUD programs?', ref: 'HUD', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_scra', text: 'Was there any notice by the borrower noting a change to active duty military status (SCRA)?', ref: 'All', options: ['Yes','No','NA-Skip!'] },
+  { id: 'mq_fhlmc_owner', text: 'Did the borrower request Owner/Assignee information and was it provided within 10 days?', ref: 'FHLMC', options: ['Yes','No','NA-Skip!'], qualifier: 'FHLMC' },
+  { id: 'mq_fhlmc_history', text: 'Was a payment history requested? Was it provided correct, complete and up-to-date?', ref: 'FHLMC', options: ['Yes','No','NA-Skip!'], qualifier: 'FHLMC' },
+  { id: 'mq_va_latecharge', text: 'Late charge factor no more than 4% of PITI?', ref: 'VA', options: ['Yes','No','NA-Skip!'], qualifier: 'VA' },
+];
+
+// ================================================================
+// LOGIN / LOGOUT
+// ================================================================
+function doLogin() {
+  const uid = document.getElementById('loginUser').value;
+  if (!uid) { alert('Please select a user'); return; }
+  STORE.currentUser = { id: uid, ...USERS[uid] };
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  document.getElementById('sidebarUser').textContent = STORE.currentUser.role.charAt(0).toUpperCase() + STORE.currentUser.role.slice(1) + ' — ' + STORE.currentUser.name;
+  if (STORE.currentUser.role === 'supervisor') {
+    document.getElementById('nav-supervisor').style.display = '';
+  }
+  initStateDropdown();
+  renderGSMainQuestions();
+  renderMoreQuestions();
+  updateDashboard();
+}
+
+function doLogout() {
+  document.getElementById('loginScreen').style.display = '';
+  document.getElementById('app').classList.remove('active');
+  STORE.currentUser = null;
+}
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  const pageEl = document.getElementById('page-' + page);
+  const navEl = document.getElementById('nav-' + page);
+  if (pageEl) pageEl.classList.add('active');
+  if (navEl) navEl.classList.add('active');
+  const titles = {
+    dashboard: 'Dashboard', loanselection: 'Loan Selection', docentry: 'Doc Entry — Billing Statement',
+    dataentry: 'Data Entry — Servicing System', automation: 'Automation — Comparison Results',
+    gsmain: 'General Servicing — Main Questions', statebreakdown: 'State Breakdown',
+    morequestions: 'More Questions — Situations', findings: 'Findings', supervisor: 'Supervisor Review'
+  };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+  if (page === 'findings' && STORE.currentReview) {
+    document.getElementById('find_clientCode').value = STORE.currentReview.clientCode || '';
+    document.getElementById('find_loanNumber').value = STORE.currentReview.loanNumber || '';
+    document.getElementById('find_loanType').value = STORE.currentReview.loanType || '';
+  }
+  if (page === 'supervisor') updateSupervisorDashboard();
+}
+
+// ================================================================
+// LOAN SELECTION
+// ================================================================
+function initStateDropdown() {
+  const sel = document.getElementById('loanState');
+  STATES.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+}
+
+function startReview() {
+  const ref = document.getElementById('loanRef').value.trim();
+  const num = document.getElementById('loanNumber').value.trim();
+  const type = document.getElementById('loanType').value;
+  const state = document.getElementById('loanState').value;
+  if (!ref || !num || !type || !state) { alert('Please fill in Reference, Loan Number, Loan Type, and State.'); return; }
+  STORE.currentReview = {
+    id: 'R' + Date.now(),
+    ref, loanNumber: num, loanType: type, state,
+    dueDate: document.getElementById('loanDueDate').value,
+    firstDue: document.getElementById('loanFirstDue').value,
+    clientCode: document.getElementById('clientCode').value.trim(),
+    reviewMonth: document.getElementById('reviewMonth').value,
+    analyst: STORE.currentUser.name,
+    status: 'in-progress',
+    autoResult: null,
+    findingIds: [],
+    docData: null, dataData: null,
+    gsAnswers: {}, mqAnswers: {},
+    createdAt: new Date().toISOString(),
+  };
+  STORE.reviews.push(STORE.currentReview);
+  STORE.docTransactions = [];
+  STORE.dataTransactions = [];
+  document.getElementById('activeLoanLabel').textContent = `Loan: ${num} (${type})`;
+  document.getElementById('loanStatus').style.display = '';
+  document.getElementById('loanStatus').textContent = 'In Progress';
+  document.getElementById('loanStatus').className = 'status in-progress';
+  updateStateBreakdown(state);
+  updateDashboard();
+  showPage('docentry');
+}
+
+function clearLoanSelection() {
+  ['loanRef','loanNumber','loanDueDate','loanFirstDue','clientCode','reviewMonth'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('loanType').value = '';
+  document.getElementById('loanState').value = '';
+}
+
+// ================================================================
+// DOC ENTRY
+// ================================================================
+function addDocTransaction() {
+  const dates = document.querySelectorAll('.doc_txn_date');
+  const descs = document.querySelectorAll('.doc_txn_desc');
+  const amts = document.querySelectorAll('.doc_txn_amt');
+  const d = dates[dates.length-1].value;
+  const desc = descs[descs.length-1].value;
+  const amt = amts[amts.length-1].value;
+  if (!desc && !amt) return;
+  STORE.docTransactions.push({ date: d, desc, amount: parseFloat(amt) || 0 });
+  dates[dates.length-1].value = '';
+  descs[descs.length-1].value = '';
+  amts[amts.length-1].value = '';
+  renderDocTxnList();
+}
+
+function renderDocTxnList() {
+  const el = document.getElementById('doc_txn_list');
+  if (STORE.docTransactions.length === 0) { el.innerHTML = ''; return; }
+  let html = '<table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th></th></tr></thead><tbody>';
+  STORE.docTransactions.forEach((t, i) => {
+    html += `<tr><td>${t.date || '--'}</td><td>${t.desc}</td><td>$${t.amount.toFixed(2)}</td><td><button class="btn btn-outline" style="padding:2px 8px;font-size:11px;" onclick="removeDocTxn(${i})">X</button></td></tr>`;
+  });
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+function removeDocTxn(i) { STORE.docTransactions.splice(i, 1); renderDocTxnList(); }
+
+function saveDocEntry() {
+  if (!STORE.currentReview) { alert('Please select a loan first.'); return; }
+  const fields = ['stmtDate','dateStart','dateEnd','acctStatus','upb','escrowBal','maturityDate','intRate','dueDate','street','city','state','zip','pi','escrow','totalPmt','lateFee','otherFees','totalDue','pastPrincipal','pastInterest','pastEscrow','pastOther','pastFees','pastUnapplied','pastTotal'];
+  const data = {};
+  fields.forEach(f => { const el = document.getElementById('doc_' + f); data[f] = el ? el.value : ''; });
+  data.transactions = [...STORE.docTransactions];
+  STORE.currentReview.docData = data;
+  alert('Doc Entry saved successfully.');
+}
+
+// ================================================================
+// DATA ENTRY
+// ================================================================
+function addDataTransaction() {
+  const dates = document.querySelectorAll('.data_txn_date');
+  const descs = document.querySelectorAll('.data_txn_desc');
+  const amts = document.querySelectorAll('.data_txn_amt');
+  const d = dates[dates.length-1].value;
+  const desc = descs[descs.length-1].value;
+  const amt = amts[amts.length-1].value;
+  if (!desc && !amt) return;
+  STORE.dataTransactions.push({ date: d, desc, amount: parseFloat(amt) || 0 });
+  dates[dates.length-1].value = '';
+  descs[descs.length-1].value = '';
+  amts[amts.length-1].value = '';
+  renderDataTxnList();
+}
+
+function renderDataTxnList() {
+  const el = document.getElementById('data_txn_list');
+  if (STORE.dataTransactions.length === 0) { el.innerHTML = ''; return; }
+  let html = '<table><thead><tr><th>Date</th><th>Description</th><th>Amount</th><th></th></tr></thead><tbody>';
+  STORE.dataTransactions.forEach((t, i) => {
+    html += `<tr><td>${t.date || '--'}</td><td>${t.desc}</td><td>$${t.amount.toFixed(2)}</td><td><button class="btn btn-outline" style="padding:2px 8px;font-size:11px;" onclick="removeDataTxn(${i})">X</button></td></tr>`;
+  });
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+function removeDataTxn(i) { STORE.dataTransactions.splice(i, 1); renderDataTxnList(); }
+
+function saveDataEntry() {
+  if (!STORE.currentReview) { alert('Please select a loan first.'); return; }
+  const fields = ['platform','upb','escrowBal','maturityDate','intRate','dueDate','street','city','state','zip','pi','escrow','totalPmt','lateFee','otherFees','totalDue','pastPrincipal','pastInterest','pastEscrow','pastOther','pastFees','pastUnapplied','pastTotal','contactNotes'];
+  const data = {};
+  fields.forEach(f => { const el = document.getElementById('data_' + f); data[f] = el ? el.value : ''; });
+  data.transactions = [...STORE.dataTransactions];
+  STORE.currentReview.dataData = data;
+  alert('Data Entry saved successfully.');
+}
+
+// ================================================================
+// AUTOMATION — COMPARISON ENGINE
+// ================================================================
+function runAutomation() {
+  saveDataEntry();
+  if (!STORE.currentReview) { alert('Please select a loan first.'); return; }
+  if (!STORE.currentReview.docData) { alert('Please complete Doc Entry first.'); return; }
+  if (!STORE.currentReview.dataData) { alert('Please complete Data Entry first.'); return; }
+
+  const doc = STORE.currentReview.docData;
+  const data = STORE.currentReview.dataData;
+
+  const comparisons = [
+    { label: 'Unpaid Principal Balance (UPB)', docVal: doc.upb, dataVal: data.upb, type: 'number' },
+    { label: 'Escrow Balance', docVal: doc.escrowBal, dataVal: data.escrowBal, type: 'number' },
+    { label: 'Maturity Date', docVal: doc.maturityDate, dataVal: data.maturityDate, type: 'text' },
+    { label: 'Interest Rate', docVal: doc.intRate, dataVal: data.intRate, type: 'number' },
+    { label: 'Due Date', docVal: doc.dueDate, dataVal: data.dueDate, type: 'text' },
+    { label: 'Property Address', docVal: (doc.street||'').toLowerCase().trim(), dataVal: (data.street||'').toLowerCase().trim(), type: 'text' },
+    { label: 'City', docVal: (doc.city||'').toLowerCase().trim(), dataVal: (data.city||'').toLowerCase().trim(), type: 'text' },
+    { label: 'State', docVal: (doc.state||'').toUpperCase().trim(), dataVal: (data.state||'').toUpperCase().trim(), type: 'text' },
+    { label: 'Zip Code', docVal: (doc.zip||'').trim(), dataVal: (data.zip||'').trim(), type: 'text' },
+    { label: 'P&I Amount', docVal: doc.pi, dataVal: data.pi, type: 'number' },
+    { label: 'Escrow Amount', docVal: doc.escrow, dataVal: data.escrow, type: 'number' },
+    { label: 'Total Monthly Payment', docVal: doc.totalPmt, dataVal: data.totalPmt, type: 'number' },
+    { label: 'Late Charge / Fee', docVal: doc.lateFee, dataVal: data.lateFee, type: 'number' },
+    { label: 'Other Fees', docVal: doc.otherFees, dataVal: data.otherFees, type: 'number' },
+    { label: 'Total Amount Due', docVal: doc.totalDue, dataVal: data.totalDue, type: 'number' },
+    { label: 'Past Pmt — Principal', docVal: doc.pastPrincipal, dataVal: data.pastPrincipal, type: 'number' },
+    { label: 'Past Pmt — Interest', docVal: doc.pastInterest, dataVal: data.pastInterest, type: 'number' },
+    { label: 'Past Pmt — Escrow', docVal: doc.pastEscrow, dataVal: data.pastEscrow, type: 'number' },
+    { label: 'Past Pmt — Other', docVal: doc.pastOther, dataVal: data.pastOther, type: 'number' },
+    { label: 'Past Pmt — Fees', docVal: doc.pastFees, dataVal: data.pastFees, type: 'number' },
+    { label: 'Past Pmt — Unapplied', docVal: doc.pastUnapplied, dataVal: data.pastUnapplied, type: 'number' },
+    { label: 'Past Pmt — Total', docVal: doc.pastTotal, dataVal: data.pastTotal, type: 'number' },
+  ];
+
+  let passCount = 0, failCount = 0, naCount = 0;
+  const results = comparisons.map(c => {
+    let docDisplay = c.docVal || '--';
+    let dataDisplay = c.dataVal || '--';
+    let match;
+    if (!c.docVal && !c.dataVal) { match = 'na'; naCount++; }
+    else if (c.type === 'number') {
+      const dv = parseFloat(c.docVal) || 0;
+      const sv = parseFloat(c.dataVal) || 0;
+      match = Math.abs(dv - sv) < 0.01 ? 'pass' : 'fail';
+      docDisplay = '$' + dv.toFixed(2);
+      dataDisplay = '$' + sv.toFixed(2);
+    } else {
+      match = String(c.docVal).trim() === String(c.dataVal).trim() ? 'pass' : 'fail';
+    }
+    if (match === 'pass') passCount++;
+    if (match === 'fail') failCount++;
+    return { ...c, match, docDisplay, dataDisplay };
+  });
+
+  const overall = failCount > 0 ? 'fail' : 'pass';
+  STORE.currentReview.autoResult = overall;
+  STORE.currentReview.comparisonResults = results;
+
+  // Render
+  let html = '<div class="comparison-grid">';
+  html += '<div class="col-header doc">Doc Entry (Billing Statement)</div>';
+  html += '<div class="col-header data">Data Entry (Servicing System)</div>';
+  html += '<div class="col-header result">Result</div>';
+  results.forEach(r => {
+    const cls = r.match === 'pass' ? 'pass' : r.match === 'fail' ? 'fail' : '';
+    const statusText = r.match === 'pass' ? 'PASS' : r.match === 'fail' ? 'FAIL' : 'N/A';
+    const pillCls = r.match === 'pass' ? 'pass' : r.match === 'fail' ? 'fail' : 'na';
+    html += `<div class="comparison-row ${cls}">`;
+    html += `<div><span class="field-label">${r.label}:</span> ${r.docDisplay}</div>`;
+    html += `<div>${r.dataDisplay}</div>`;
+    html += `<div><span class="status-pill ${pillCls}">${statusText}</span></div>`;
+    html += `</div>`;
+  });
+  html += '</div>';
+
+  html += `<div style="margin-top:16px;display:flex;gap:20px;align-items:center;">`;
+  html += `<div><strong>Pass:</strong> ${passCount}</div>`;
+  html += `<div><strong>Fail:</strong> ${failCount}</div>`;
+  html += `<div><strong>N/A:</strong> ${naCount}</div>`;
+  html += `</div>`;
+
+  document.getElementById('automationResults').innerHTML = html;
+  const statusEl = document.getElementById('autoOverallStatus');
+  statusEl.textContent = overall === 'pass' ? 'ALL PASS' : `${failCount} FAILURE(S)`;
+  statusEl.className = 'status-pill ' + (overall === 'pass' ? 'pass' : 'fail');
+
+  document.getElementById('automationActions').style.display = '';
+  document.getElementById('btnAcceptPass').style.display = overall === 'pass' ? '' : 'none';
+  document.getElementById('btnReviewFail').style.display = overall === 'fail' ? '' : 'none';
+
+  const badge = document.getElementById('autoBadge');
+  badge.style.display = '';
+  badge.textContent = failCount;
+  badge.className = 'badge ' + (failCount > 0 ? '' : 'pass');
+
+  updateDashboard();
+  showPage('automation');
+}
+
+function acceptResult(result) {
+  if (!STORE.currentReview) return;
+  STORE.currentReview.status = 'complete';
+  document.getElementById('loanStatus').textContent = 'Complete';
+  document.getElementById('loanStatus').className = 'status complete';
+  updateDashboard();
+  alert('Review marked as complete.');
+}
+
+// ================================================================
+// GS MAIN QUESTIONS
+// ================================================================
+function renderGSMainQuestions() {
+  const container = document.getElementById('gsMainQuestions');
+  let html = '';
+  GS_MAIN_QUESTIONS.forEach(section => {
+    html += `<div class="section-header"><h4>${section.section}</h4></div>`;
+    section.questions.forEach(q => {
+      html += `<div class="question-block" id="qblock_${q.id}">`;
+      html += `<div class="q-header"><div class="q-text">${q.text}</div><div class="q-ref">${q.ref}</div></div>`;
+      html += `<div class="q-answer">`;
+      html += `<select id="${q.id}" onchange="saveGSAnswer('${q.id}')">`;
+      html += `<option value="">Select...</option>`;
+      q.options.forEach(o => { html += `<option value="${o}">${o}</option>`; });
+      html += `</select>`;
+      html += `<input type="text" id="${q.id}_notes" placeholder="Notes..." onchange="saveGSAnswer('${q.id}')">`;
+      html += `</div></div>`;
+    });
+  });
+  html += `<div class="btn-group"><button class="btn btn-primary" onclick="showPage('statebreakdown')">Next: State Breakdown &#8594;</button></div>`;
+  container.innerHTML = html;
+}
+
+function saveGSAnswer(id) {
+  if (!STORE.currentReview) return;
+  STORE.currentReview.gsAnswers[id] = {
+    value: document.getElementById(id).value,
+    notes: document.getElementById(id + '_notes').value,
+  };
+}
+
+// ================================================================
+// STATE BREAKDOWN
+// ================================================================
+function updateStateBreakdown(state) {
+  const el = document.getElementById('stateBreakdownContent');
+  if (STATES_WITH_REGS.includes(state)) {
+    el.innerHTML = `
+      <div class="section-header"><h4>${state} State Regulations</h4></div>
+      <p style="margin-bottom:12px;">This state has additional requirements. The following state-specific questions apply:</p>
+      <div class="question-block">
+        <div class="q-header"><div class="q-text">Does the servicer comply with ${state} state-specific servicing requirements?</div><div class="q-ref">${state} State Regs</div></div>
+        <div class="q-answer"><select id="state_q1"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option><option value="NA-Skip!">NA-Skip!</option></select><input type="text" id="state_q1_notes" placeholder="Notes..."></div>
+      </div>
+      <p style="font-size:12px;color:var(--gray);margin-top:12px;">Full state regulation details will be populated from the ${state} State Regs reference tab.</p>
+    `;
+  } else {
+    el.innerHTML = `<div style="text-align:center;padding:30px;"><p style="color:var(--gray);">State: <strong>${state}</strong></p><p style="color:var(--gray);">No additional state-specific requirements for this state.</p></div>`;
+  }
+}
+
+// ================================================================
+// MORE QUESTIONS
+// ================================================================
+function renderMoreQuestions() {
+  const container = document.getElementById('moreQuestionsContent');
+  let html = '';
+  MORE_QUESTIONS.forEach(q => {
+    html += `<div class="question-block" id="mqblock_${q.id}">`;
+    html += `<div class="q-header"><div class="q-text">${q.text}</div><div class="q-ref">${q.ref}</div></div>`;
+    html += `<div class="q-answer">`;
+    html += `<select id="${q.id}" onchange="saveMQAnswer('${q.id}')"><option value="">Select...</option>`;
+    q.options.forEach(o => { html += `<option value="${o}">${o}</option>`; });
+    html += `</select>`;
+    html += `<input type="text" id="${q.id}_notes" placeholder="Notes..." onchange="saveMQAnswer('${q.id}')">`;
+    html += `</div></div>`;
+  });
+  html += `<div class="btn-group"><button class="btn btn-primary" onclick="showPage('findings')">Review Findings &#8594;</button></div>`;
+  container.innerHTML = html;
+}
+
+function saveMQAnswer(id) {
+  if (!STORE.currentReview) return;
+  STORE.currentReview.mqAnswers[id] = {
+    value: document.getElementById(id).value,
+    notes: document.getElementById(id + '_notes').value,
+  };
+}
+
+// ================================================================
+// FINDINGS
+// ================================================================
+function updateFindingWording() {
+  const cat = document.getElementById('find_category').value;
+  const desc = document.getElementById('find_description');
+  if (FINDING_WORDING[cat]) {
+    desc.value = FINDING_WORDING[cat];
+  }
+  updateFindingPreview();
+}
+
+function updateFindingPreview() {
+  const preview = document.getElementById('findingPreview');
+  const text = document.getElementById('findingPreviewText');
+  const type = document.getElementById('find_loanType').value;
+  const reg = document.getElementById('find_regulation').value;
+  const desc = document.getElementById('find_description').value;
+  if (desc) {
+    preview.style.display = '';
+    text.innerHTML = `<strong>${type} — ${reg}</strong><br>${desc}`;
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+function submitFinding() {
+  if (!STORE.currentReview) { alert('No active review.'); return; }
+  const cat = document.getElementById('find_category').value;
+  const desc = document.getElementById('find_description').value;
+  if (!cat || !desc) { alert('Please select a category and ensure description is filled.'); return; }
+  const finding = {
+    id: 'F' + (STORE.findings.length + 1).toString().padStart(4, '0'),
+    reviewId: STORE.currentReview.id,
+    loanNumber: STORE.currentReview.loanNumber,
+    loanType: STORE.currentReview.loanType,
+    clientCode: STORE.currentReview.clientCode,
+    dept: document.getElementById('find_dept').value,
+    category: document.getElementById('find_category').selectedOptions[0].text,
+    regulation: document.getElementById('find_regulation').value,
+    description: desc,
+    notes: document.getElementById('find_notes').value,
+    analyst: STORE.currentUser.name,
+    status: 'Submitted',
+    createdAt: new Date().toISOString(),
+  };
+  STORE.findings.push(finding);
+  STORE.currentReview.findingIds.push(finding.id);
+  renderFindingsTable();
+  clearFinding();
+  updateDashboard();
+
+  const badge = document.getElementById('findingsBadge');
+  badge.style.display = '';
+  badge.textContent = STORE.currentReview.findingIds.length;
+}
+
+function clearFinding() {
+  document.getElementById('find_category').value = '';
+  document.getElementById('find_description').value = '';
+  document.getElementById('find_notes').value = '';
+  document.getElementById('findingPreview').style.display = 'none';
+}
+
+function renderFindingsTable() {
+  const tbody = document.getElementById('findingsTable');
+  if (STORE.findings.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--gray);">No findings submitted yet</td></tr>';
+    return;
+  }
+  let html = '';
+  STORE.findings.forEach(f => {
+    html += `<tr>
+      <td>${f.id}</td><td>${f.loanNumber}</td><td>${f.loanType}</td>
+      <td>${f.category}</td><td>${f.regulation}</td>
+      <td><span class="status-pill fail">${f.status}</span></td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+// ================================================================
+// DASHBOARD
+// ================================================================
+function updateDashboard() {
+  const total = STORE.reviews.length;
+  const passed = STORE.reviews.filter(r => r.autoResult === 'pass' && r.status === 'complete').length;
+  const failed = STORE.reviews.filter(r => r.findingIds && r.findingIds.length > 0).length;
+  const pending = STORE.reviews.filter(r => r.status === 'in-progress').length;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statPass').textContent = passed;
+  document.getElementById('statFail').textContent = failed;
+  document.getElementById('statPending').textContent = pending;
+  const completed = passed + failed;
+  document.getElementById('statPassRate').textContent = completed > 0 ? Math.round((passed / completed) * 100) + '%' : '--';
+
+  const tbody = document.getElementById('dashboardTable');
+  if (total === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--gray);padding:30px;">No reviews yet. Start by selecting a loan.</td></tr>';
+    return;
+  }
+  let html = '';
+  STORE.reviews.forEach(r => {
+    const statusCls = r.status === 'complete' ? 'pass' : 'pending';
+    const statusText = r.status === 'complete' ? 'Complete' : 'In Progress';
+    const findings = r.findingIds ? r.findingIds.length : 0;
+    html += `<tr>
+      <td>${r.ref}</td><td>${r.loanNumber}</td><td>${r.loanType}</td><td>${r.state}</td>
+      <td>${r.analyst}</td>
+      <td><span class="status-pill ${statusCls}">${statusText}</span>${findings > 0 ? ` <span class="status-pill fail">${findings} finding(s)</span>` : ''}</td>
+      <td><button class="btn btn-outline" style="padding:4px 10px;font-size:11px;" onclick="loadReview('${r.id}')">Open</button></td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+function loadReview(id) {
+  const review = STORE.reviews.find(r => r.id === id);
+  if (!review) return;
+  STORE.currentReview = review;
+  document.getElementById('activeLoanLabel').textContent = `Loan: ${review.loanNumber} (${review.loanType})`;
+  document.getElementById('loanStatus').style.display = '';
+  document.getElementById('loanStatus').textContent = review.status === 'complete' ? 'Complete' : 'In Progress';
+  document.getElementById('loanStatus').className = 'status ' + (review.status === 'complete' ? 'complete' : 'in-progress');
+  showPage('docentry');
+}
+
+// ================================================================
+// SUPERVISOR
+// ================================================================
+function updateSupervisorDashboard() {
+  document.getElementById('supTotal').textContent = STORE.reviews.length;
+  document.getElementById('supPass').textContent = STORE.reviews.filter(r => r.autoResult === 'pass').length;
+  document.getElementById('supFail').textContent = STORE.reviews.filter(r => r.findingIds && r.findingIds.length > 0).length;
+  document.getElementById('supFindings').textContent = STORE.findings.length;
+  const tbody = document.getElementById('supervisorTable');
+  if (STORE.reviews.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--gray);">No reviews to display</td></tr>';
+    return;
+  }
+  let html = '';
+  STORE.reviews.forEach(r => {
+    const autoCls = r.autoResult === 'pass' ? 'pass' : r.autoResult === 'fail' ? 'fail' : 'pending';
+    const autoText = r.autoResult ? r.autoResult.toUpperCase() : 'Pending';
+    const findings = r.findingIds ? r.findingIds.length : 0;
+    html += `<tr>
+      <td>${r.ref}</td><td>${r.loanNumber}</td><td>${r.loanType}</td><td>${r.analyst}</td>
+      <td><span class="status-pill ${autoCls}">${autoText}</span></td>
+      <td>${findings}</td>
+      <td><select style="padding:4px;font-size:11px;border-radius:4px;border:1px solid #ddd;">
+        <option value="">Not Reviewed</option><option value="approved">Approved</option><option value="rejected">Rejected — Re-review</option>
+      </select></td>
+      <td><button class="btn btn-outline" style="padding:4px 10px;font-size:11px;" onclick="loadReview('${r.id}')">Open</button></td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+// ================================================================
+// INIT
+// ================================================================
+document.getElementById('find_description').addEventListener('input', updateFindingPreview);
+</script>
+</body>
+</html>
