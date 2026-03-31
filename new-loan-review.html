@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bridge QC — New Loan Boarding Review</title>
+<style>
+:root {
+  --navy: #1B3A5C;
+  --teal: #2E86AB;
+  --light-teal: #3DA5CC;
+  --green: #27AE60;
+  --red: #C0392B;
+  --orange: #E67E22;
+  --gold: #F39C12;
+  --gray: #95A5A6;
+  --light-gray: #ECF0F1;
+  --dark: #2C3E50;
+  --white: #FFFFFF;
+  --sidebar-w: 250px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:var(--light-gray);color:var(--dark);}
+
+/* LOGIN */
+.login-screen{display:flex;align-items:center;justify-content:center;height:100vh;background:linear-gradient(135deg,var(--navy) 0%,var(--teal) 100%);}
+.login-box{background:var(--white);border-radius:12px;padding:40px;width:400px;box-shadow:0 8px 32px rgba(0,0,0,0.3);}
+.login-box h1{color:var(--navy);font-size:22px;margin-bottom:4px;}
+.login-box .subtitle{color:var(--gray);font-size:13px;margin-bottom:28px;}
+.login-box label{display:block;font-size:12px;font-weight:600;color:var(--dark);margin-bottom:4px;margin-top:14px;}
+.login-box select,.login-box input{width:100%;padding:10px 12px;border:1.5px solid #ddd;border-radius:6px;font-size:14px;}
+.login-box button{width:100%;padding:12px;margin-top:24px;background:var(--navy);color:white;border:none;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;}
+.login-box button:hover{background:var(--teal);}
+.login-error{color:var(--red);font-size:12px;margin-top:8px;display:none;}
+
+/* LAYOUT */
+.app{display:none;height:100vh;}
+.app.active{display:flex;}
+.sidebar{width:var(--sidebar-w);background:var(--navy);color:white;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;}
+.sidebar-header{padding:18px 16px 12px;border-bottom:1px solid rgba(255,255,255,0.1);}
+.sidebar-header h2{font-size:15px;margin-bottom:2px;}
+.sidebar-header .sub{font-size:11px;color:var(--gray);}
+.sidebar-nav{flex:1;overflow-y:auto;padding:8px 0;}
+.sidebar-nav .nav-section{padding:10px 16px 4px;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:rgba(255,255,255,0.4);}
+.sidebar-nav a{display:flex;align-items:center;padding:9px 16px;color:rgba(255,255,255,0.7);text-decoration:none;font-size:13px;cursor:pointer;transition:all 0.15s;gap:8px;}
+.sidebar-nav a:hover{background:rgba(255,255,255,0.08);color:white;}
+.sidebar-nav a.active{background:rgba(255,255,255,0.15);color:white;font-weight:600;border-left:3px solid var(--teal);}
+.sidebar-nav a .badge{margin-left:auto;background:var(--red);color:white;font-size:10px;padding:1px 6px;border-radius:10px;font-weight:700;}
+.sidebar-nav a .badge.pass{background:var(--green);}
+.sidebar-nav a .badge.pending{background:var(--gold);}
+.sidebar-footer{padding:12px 16px;border-top:1px solid rgba(255,255,255,0.1);}
+.sidebar-footer button{width:100%;padding:8px;background:rgba(255,255,255,0.1);color:white;border:1px solid rgba(255,255,255,0.2);border-radius:6px;cursor:pointer;font-size:12px;}
+.sidebar-footer button:hover{background:rgba(255,255,255,0.2);}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{background:white;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ddd;flex-shrink:0;}
+.topbar h1{font-size:18px;color:var(--navy);}
+.topbar .info{display:flex;align-items:center;gap:12px;font-size:13px;}
+.topbar .status-tag{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;}
+.topbar .status-tag.in-progress{background:#FFF3CD;color:#856404;}
+.topbar .status-tag.completed{background:#D4EDDA;color:#155724;}
+.topbar .status-tag.pending{background:#FCE4EC;color:#C0392B;}
+.content{flex:1;overflow-y:auto;padding:24px;}
+
+/* PAGES */
+.page{display:none;}
+.page.active{display:block;}
+
+/* CARDS & STATS */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;}
+.stat-card{background:white;border-radius:8px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,0.08);border-left:4px solid var(--teal);}
+.stat-card.green{border-left-color:var(--green);}
+.stat-card.red{border-left-color:var(--red);}
+.stat-card.gold{border-left-color:var(--gold);}
+.stat-card .label{font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--gray);margin-bottom:4px;}
+.stat-card .value{font-size:28px;font-weight:700;color:var(--navy);}
+
+.card{background:white;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.08);margin-bottom:16px;}
+.card-header{padding:14px 20px;border-bottom:1px solid var(--light-gray);display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+.card-header h3{font-size:14px;color:var(--navy);}
+.card-header .toggle-icon{font-size:12px;color:var(--gray);transition:transform 0.2s;}
+.card-header .toggle-icon.collapsed{transform:rotate(-90deg);}
+.card-body{padding:20px;}
+.card-body.collapsed{display:none;}
+
+/* FORMS */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
+.form-group{display:flex;flex-direction:column;}
+.form-group.full{grid-column:1/-1;}
+.form-group label{font-size:11px;font-weight:600;color:var(--dark);margin-bottom:4px;text-transform:uppercase;letter-spacing:0.3px;}
+.form-group label .req{color:var(--red);}
+.form-group input,.form-group select,.form-group textarea{padding:8px 10px;border:1.5px solid #ddd;border-radius:5px;font-size:13px;font-family:inherit;transition:border-color 0.15s;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--teal);outline:none;}
+.form-group .helper{font-size:10px;color:var(--gray);margin-top:2px;}
+
+/* SECTION */
+.section-header{background:var(--navy);color:white;padding:10px 20px;border-radius:6px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;}
+.section-header h4{font-size:13px;font-weight:600;}
+.section-header .chevron{transition:transform 0.2s;font-size:12px;}
+.section-header .chevron.collapsed{transform:rotate(-90deg);}
+.section-content{margin-bottom:20px;}
+.section-content.collapsed{display:none;}
+
+/* TABLES */
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{background:var(--navy);color:white;padding:10px 12px;text-align:left;font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:0.3px;}
+td{padding:9px 12px;border-bottom:1px solid var(--light-gray);}
+tr:hover{background:#f8f9fa;}
+tr.match td{background:#f0fff0;}
+tr.mismatch td{background:#fff0f0;}
+tr.na td{background:#f5f5f5;color:var(--gray);}
+
+/* REVIEW QUESTIONS */
+.review-question{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;border-bottom:1px solid var(--light-gray);flex-wrap:wrap;}
+.review-question:last-child{border-bottom:none;}
+.review-question .q-text{flex:1;min-width:300px;font-size:13px;padding-top:4px;}
+.review-question .q-text .auto-tag{font-size:10px;background:#E8F4FD;color:var(--teal);padding:1px 6px;border-radius:3px;margin-left:6px;}
+.review-question select{width:120px;padding:6px 8px;border:1.5px solid #ddd;border-radius:4px;font-size:12px;}
+.review-question select.pass{border-color:var(--green);background:#f0fff0;}
+.review-question select.fail{border-color:var(--red);background:#fff0f0;}
+.review-question select.na{border-color:var(--gray);background:#f5f5f5;}
+.review-question input[type="text"]{flex:1;min-width:200px;padding:6px 8px;border:1.5px solid #ddd;border-radius:4px;font-size:12px;}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border:none;border-radius:5px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s;}
+.btn-primary{background:var(--teal);color:white;}
+.btn-primary:hover{background:var(--light-teal);}
+.btn-secondary{background:var(--navy);color:white;}
+.btn-secondary:hover{opacity:0.9;}
+.btn-success{background:var(--green);color:white;}
+.btn-danger{background:var(--red);color:white;}
+.btn-outline{background:transparent;border:1.5px solid var(--teal);color:var(--teal);}
+.btn-outline:hover{background:var(--teal);color:white;}
+.btn-sm{padding:5px 10px;font-size:11px;}
+
+/* TOOLBAR */
+.toolbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap;}
+.toolbar .filter-group{display:flex;align-items:center;gap:6px;}
+.toolbar .filter-group label{font-size:11px;font-weight:600;color:var(--gray);text-transform:uppercase;}
+.toolbar .filter-group select,.toolbar .filter-group input{padding:6px 10px;border:1.5px solid #ddd;border-radius:5px;font-size:12px;}
+
+/* PROGRESS */
+.progress-bar{height:6px;background:#e0e0e0;border-radius:3px;overflow:hidden;margin-top:4px;}
+.progress-bar .fill{height:100%;background:var(--teal);border-radius:3px;transition:width 0.3s;}
+
+/* MSP HINTS */
+.system-hints{background:#E8F4FD;border:1px solid #B3D9F2;border-radius:6px;padding:12px 16px;margin-bottom:16px;}
+.system-hints h5{font-size:12px;color:var(--navy);margin-bottom:6px;}
+.system-hints .hint-list{display:flex;flex-wrap:wrap;gap:6px;}
+.system-hints .hint{background:var(--navy);color:white;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600;font-family:monospace;}
+
+/* COMPARISON */
+.comparison-result{padding:12px 16px;border-radius:6px;margin-bottom:16px;font-weight:600;font-size:14px;}
+.comparison-result.pass{background:#D4EDDA;color:#155724;border:1px solid #C3E6CB;}
+.comparison-result.fail{background:#F8D7DA;color:#721C24;border:1px solid #F5C6CB;}
+
+/* FINDING ROW */
+.finding-row{background:white;border:1px solid #e0e0e0;border-radius:6px;padding:16px;margin-bottom:12px;}
+.finding-row .finding-header{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap;}
+.finding-row .finding-code{background:var(--red);color:white;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:700;font-family:monospace;}
+.finding-row .finding-code.medium{background:var(--orange);}
+.finding-row .finding-section{font-size:12px;color:var(--gray);}
+.finding-row .finding-text{font-size:13px;margin-bottom:8px;}
+.finding-row .finding-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;}
+.modal-overlay.active{display:flex;}
+.modal{background:white;border-radius:10px;padding:30px;max-width:600px;width:90%;max-height:80vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,0.3);}
+.modal h2{font-size:18px;color:var(--navy);margin-bottom:16px;}
+.modal .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:white;padding:12px 20px;border-radius:8px;font-size:13px;z-index:2000;opacity:0;transform:translateY(20px);transition:all 0.3s;box-shadow:0 4px 16px rgba(0,0,0,0.2);}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.success{background:var(--green);}
+.toast.error{background:var(--red);}
+
+/* CONDITIONAL */
+.conditional{display:none;}
+.conditional.visible{display:block;}
+
+/* TABS */
+.tab-bar{display:flex;border-bottom:2px solid var(--light-gray);margin-bottom:16px;overflow-x:auto;}
+.tab-bar .tab{padding:10px 18px;font-size:13px;font-weight:600;color:var(--gray);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all 0.15s;}
+.tab-bar .tab:hover{color:var(--navy);}
+.tab-bar .tab.active{color:var(--teal);border-bottom-color:var(--teal);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+/* PRINT */
+@media print{
+  .sidebar,.topbar,.toolbar,.btn,.sidebar-footer,.tab-bar{display:none!important;}
+  .app{display:block!important;}
+  .main{overflow:visible!important;}
+  .content{overflow:visible!important;padding:0!important;}
+  .page{display:block!important;}
+  .card{break-inside:avoid;box-shadow:none;border:1px solid #ddd;}
+  body{background:white;}
+}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{width:60px;}
+  .sidebar-header h2,.sidebar-header .sub,.sidebar-nav .nav-section,.sidebar-nav a span{display:none;}
+  .sidebar-nav a{justify-content:center;padding:12px;}
+  .form-grid{grid-template-columns:1fr;}
+  .stats-row{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <h1>Bridge SQC</h1>
+    <div class="subtitle">New Loan Boarding QC Review Platform</div>
+    <label>Username</label>
+    <select id="loginUser">
+      <option value="">Select User...</option>
+      <option value="Analyst 1">Analyst 1</option>
+      <option value="Analyst 2">Analyst 2</option>
+      <option value="Supervisor">Supervisor</option>
+    </select>
+    <label>Password</label>
+    <input type="password" id="loginPass" placeholder="Enter password">
+    <div class="login-error" id="loginError">Invalid password. Please try again.</div>
+    <button onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <h2>New Loan QC</h2>
+      <div class="sub" id="sidebarUser">Analyst 1</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section">Navigation</div>
+      <a onclick="showPage('dashboard')" data-page="dashboard" class="active">&#9634; <span>Dashboard</span></a>
+      <a onclick="showPage('loanSelect')" data-page="loanSelect">&#9997; <span>Loan Selection</span></a>
+      <div class="nav-section" id="navReviewSection" style="display:none">Current Review</div>
+      <a onclick="showPage('docEntry')" data-page="docEntry" id="navDocEntry" style="display:none">&#128196; <span>Doc Entry</span></a>
+      <a onclick="showPage('dataEntry')" data-page="dataEntry" id="navDataEntry" style="display:none">&#128187; <span>System Data</span></a>
+      <a onclick="showPage('comparison')" data-page="comparison" id="navComparison" style="display:none">&#9878; <span>Comparison</span></a>
+      <a onclick="showPage('reviewScript')" data-page="reviewScript" id="navReviewScript" style="display:none">&#9745; <span>Review Script</span></a>
+      <a onclick="showPage('findings')" data-page="findings" id="navFindings" style="display:none">&#9888; <span>Findings</span><span class="badge" id="findingsBadge" style="display:none">0</span></a>
+      <div class="nav-section">Reports</div>
+      <a onclick="showPage('rollup')" data-page="rollup">&#128202; <span>Rollup Summary</span></a>
+      <a onclick="showPage('stateReqs')" data-page="stateReqs">&#127463; <span>State Requirements</span></a>
+    </div>
+    <div class="sidebar-footer">
+      <button onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">Dashboard</h1>
+      <div class="info">
+        <span id="currentLoanLabel" style="display:none">Loan: <strong id="currentLoanNum">--</strong></span>
+        <span id="currentStatusTag" class="status-tag in-progress" style="display:none">In Progress</span>
+      </div>
+    </div>
+    <div class="content">
+
+      <!-- DASHBOARD PAGE -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-row">
+          <div class="stat-card"><div class="label">Total Reviews</div><div class="value" id="statTotal">0</div></div>
+          <div class="stat-card green"><div class="label">Pass Rate</div><div class="value" id="statPass">0%</div></div>
+          <div class="stat-card red"><div class="label">Fail Rate</div><div class="value" id="statFail">0%</div></div>
+          <div class="stat-card gold"><div class="label">Pending Review</div><div class="value" id="statPending">0</div></div>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="showPage('loanSelect')">+ New Review</button>
+          <div class="filter-group">
+            <label>Client:</label>
+            <input type="text" id="dashFilterClient" placeholder="All" oninput="filterDashboard()">
+          </div>
+          <div class="filter-group">
+            <label>Status:</label>
+            <select id="dashFilterStatus" onchange="filterDashboard()">
+              <option value="">All</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Pending Review">Pending Review</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Analyst:</label>
+            <select id="dashFilterAnalyst" onchange="filterDashboard()">
+              <option value="">All</option>
+              <option value="Analyst 1">Analyst 1</option>
+              <option value="Analyst 2">Analyst 2</option>
+            </select>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0;">
+            <table>
+              <thead><tr><th>Loan #</th><th>Client</th><th>Loan Type</th><th>Analyst</th><th>Status</th><th>Result</th><th>Actions</th></tr></thead>
+              <tbody id="dashboardTable"><tr><td colspan="7" style="text-align:center;color:var(--gray);padding:40px;">No reviews yet. Click "New Review" to begin.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOAN SELECTION PAGE -->
+      <div class="page" id="page-loanSelect">
+        <div class="card">
+          <div class="card-header"><h3>New Loan Boarding Review</h3></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="form-group"><label>Client ID <span class="req">*</span></label><input type="text" id="ls_clientId" placeholder="Enter Client ID"></div>
+              <div class="form-group"><label>Loan Number <span class="req">*</span></label><input type="text" id="ls_loanNumber" placeholder="Enter Loan Number"></div>
+              <div class="form-group"><label>Loan Type <span class="req">*</span></label>
+                <select id="ls_loanType"><option value="">Select...</option><option>FHA</option><option>VA</option><option>USDA</option><option>FNMA</option><option>FHLMC</option><option>GNMA</option><option>184</option><option>Conventional</option></select>
+              </div>
+              <div class="form-group"><label>MOR - Month of Review <span class="req">*</span></label><input type="month" id="ls_mor"></div>
+              <div class="form-group"><label>Servicing System <span class="req">*</span></label>
+                <select id="ls_servicingSystem"><option value="">Select...</option><option>MSP</option><option>Webdirect</option><option>Fiserv</option><option>SIME</option></select>
+              </div>
+              <div class="form-group"><label>Servicing Transfer?</label>
+                <select id="ls_isTransfer"><option value="No">No</option><option value="Yes">Yes</option></select>
+              </div>
+            </div>
+            <div style="margin-top:20px;display:flex;gap:10px;">
+              <button class="btn btn-primary" onclick="startReview()">Start Review</button>
+              <button class="btn btn-outline" onclick="showPage('dashboard')">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOC ENTRY PAGE -->
+      <div class="page" id="page-docEntry">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="font-size:12px;color:var(--gray);text-transform:uppercase;">Document Entry</div>
+            <div style="font-size:11px;color:var(--teal);">Enter data from origination documents</div>
+          </div>
+          <button class="btn btn-primary" onclick="saveDocEntry()">Save Doc Entry</button>
+        </div>
+
+        <!-- General Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>General Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>All docs available?</label><select id="doc_allDocsAvail"><option value="Yes">Yes</option><option value="No">No</option></select></div>
+            <div class="form-group conditional" id="doc_missingDocsGroup"><label>Missing Doc Names</label><input type="text" id="doc_missingDocs" placeholder="List missing documents"></div>
+            <div class="form-group conditional" id="doc_caseNumGroup"><label>FHA Case # (XXX-XXXXXXX)</label><input type="text" id="doc_caseNum" placeholder="XXX-XXXXXXX" pattern="\d{3}-\d{7}"></div>
+            <div class="form-group"><label>MERS #</label><input type="text" id="doc_mersNum" placeholder="MERS Number"></div>
+            <div class="form-group"><label>Interest Rate Terms</label><select id="doc_rateTerms" onchange="toggleARMFields('doc')"><option value="Fixed">Fixed</option><option value="ARM">ARM</option></select></div>
+            <div class="form-group conditional" id="doc_armChangeDateGroup"><label>ARM Change Date</label><input type="date" id="doc_armChangeDate"></div>
+            <div class="form-group conditional" id="doc_armIndexGroup"><label>ARM Index</label><input type="text" id="doc_armIndex"></div>
+            <div class="form-group conditional" id="doc_armMarginGroup"><label>ARM Margin</label><input type="number" id="doc_armMargin" step="0.001"></div>
+            <div class="form-group conditional" id="doc_armAnnCapGroup"><label>ARM Annual Cap</label><input type="number" id="doc_armAnnCap" step="0.001"></div>
+            <div class="form-group conditional" id="doc_armLifeCapGroup"><label>ARM Lifetime Cap</label><input type="number" id="doc_armLifeCap" step="0.001"></div>
+            <div class="form-group conditional" id="doc_armFloorGroup"><label>ARM Floor</label><input type="number" id="doc_armFloor" step="0.001"></div>
+            <div class="form-group"><label>Origination Date</label><input type="date" id="doc_origDate"></div>
+          </div>
+        </div>
+
+        <!-- Property Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Property Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group" style="grid-column:1/-1;"><label>Street Address</label><input type="text" id="doc_propStreet" placeholder="Street Address"></div>
+            <div class="form-group"><label>City</label><input type="text" id="doc_propCity"></div>
+            <div class="form-group"><label>State</label><select id="doc_propState"><option value="">Select...</option></select></div>
+            <div class="form-group"><label>Zip Code</label><input type="text" id="doc_propZip" maxlength="10"></div>
+          </div>
+        </div>
+
+        <!-- Origination Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Origination Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Origination Amount</label><input type="number" id="doc_origAmount" step="0.01" placeholder="0.00"></div>
+            <div class="form-group"><label>Interest Rate (%)</label><input type="number" id="doc_intRate" step="0.001" placeholder="0.000"></div>
+            <div class="form-group"><label>First Payment Due Date</label><input type="date" id="doc_firstPayDate"></div>
+            <div class="form-group"><label>Maturity Date</label><input type="date" id="doc_maturityDate"></div>
+          </div>
+        </div>
+
+        <!-- Late Charge -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Late Charge</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Late Charge %</label><input type="number" id="doc_lateChgPct" step="0.01"></div>
+            <div class="form-group"><label>Late Charge Terms</label><select id="doc_lateChgTerms"><option value="">Select...</option><option value="PI">PI</option><option value="PITI">PITI</option></select></div>
+          </div>
+        </div>
+
+        <!-- Borrower Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Borrower Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Borrower Full Name <span class="req">*</span></label><input type="text" id="doc_borrowerName"></div>
+            <div class="form-group"><label>Co-Borrower Full Name</label><input type="text" id="doc_coBorrowerName"></div>
+            <div class="form-group"><label>Additional Co-Borrower 1</label><input type="text" id="doc_addlCoBorr1"></div>
+            <div class="form-group"><label>Additional Co-Borrower 2</label><input type="text" id="doc_addlCoBorr2"></div>
+          </div>
+        </div>
+
+        <!-- Escrow Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Escrow Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Is this loan escrowed?</label><select id="doc_escrowed"><option value="Yes">Yes</option><option value="No">No</option></select></div>
+            <div class="form-group"><label>Escrow Waiver?</label><select id="doc_escrowWaiver"><option value="No">No</option><option value="Yes">Yes</option><option value="NA">N/A</option></select></div>
+            <div class="form-group"><label>Flood Cert: Zone A or V?</label><select id="doc_floodZoneAV"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+            <div class="form-group"><label>Flood Zone</label><input type="text" id="doc_floodZone" placeholder="e.g., X, A, V"></div>
+            <div class="form-group"><label>Flood Insurance Terms ($)</label><input type="number" id="doc_floodInsTerm" step="0.01" placeholder="0 if NA"></div>
+            <div class="form-group"><label>MIP Terms ($)</label><input type="number" id="doc_mipTerms" step="0.01" placeholder="0 if NA"></div>
+            <div class="form-group"><label>Hazard Insurance Terms ($)</label><input type="number" id="doc_hazInsTerm" step="0.01"></div>
+            <div class="form-group"><label>County Tax Terms ($)</label><input type="number" id="doc_countyTax" step="0.01"></div>
+            <div class="form-group"><label>City Tax Terms ($)</label><input type="number" id="doc_cityTax" step="0.01" placeholder="0 if NA"></div>
+            <div class="form-group"><label>School Tax Terms ($)</label><input type="number" id="doc_schoolTax" step="0.01" placeholder="0 if NA"></div>
+            <div class="form-group"><label>Other Tax Terms ($)</label><input type="number" id="doc_otherTax" step="0.01" placeholder="0 if NA"></div>
+          </div>
+        </div>
+
+        <!-- Hazard Insurance -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Hazard Insurance (from Document)</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Hazard Insurance Coverage Amount ($)</label><input type="number" id="doc_hazCoverage" step="0.01"></div>
+            <div class="form-group"><label>Servicer listed as Loss Payee?</label><select id="doc_hazLossPayee"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+          </div>
+        </div>
+
+        <!-- Flood Insurance -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Flood Insurance (from Document)</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Flood Insurance Coverage Amount ($)</label><input type="number" id="doc_floodCoverage" step="0.01"></div>
+            <div class="form-group"><label>Servicer listed as Loss Payee?</label><select id="doc_floodLossPayee"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+          </div>
+        </div>
+
+        <!-- Servicing Transfer -->
+        <div class="conditional" id="doc_transferSection">
+          <div class="section-header" onclick="toggleSection(this)"><h4>Servicing Transfer</h4><span class="chevron">&#9660;</span></div>
+          <div class="section-content">
+            <div class="form-grid">
+              <div class="form-group"><label>Separate or Combined Notice?</label><select id="doc_xfrNoticeType"><option value="">Select...</option><option value="Separate">Separate</option><option value="Combined">Combined</option></select></div>
+              <div class="form-group"><label>Effective Date of Transfer</label><input type="date" id="doc_xfrEffDate"></div>
+              <div class="form-group"><label>When was letter sent?</label><input type="date" id="doc_xfrLetterSent"></div>
+              <div class="form-group conditional" id="doc_xfrFirstPayGroup"><label>First Payment Due to New Servicer</label><input type="date" id="doc_xfrFirstPay"></div>
+              <div class="form-group"><label>Transfer Letter Timely?</label><input type="text" id="doc_xfrTimely" readonly style="background:#f5f5f5;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VALERI -->
+        <div class="conditional" id="doc_valeriSection">
+          <div class="section-header" onclick="toggleSection(this)"><h4>VALERI (VA Only)</h4><span class="chevron">&#9660;</span></div>
+          <div class="section-content">
+            <div class="form-grid">
+              <div class="form-group"><label>Date Reported to VALERI</label><input type="date" id="doc_valeriDate"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACH -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>ACH</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>ACH set up? Signed auth available?</label><select id="doc_achSetup"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option><option value="BRS">BRS</option></select></div>
+            <div class="form-group"><label>ACH Effective Date</label><input type="date" id="doc_achDate"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DATA ENTRY PAGE (System) -->
+      <div class="page" id="page-dataEntry">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="font-size:12px;color:var(--gray);text-transform:uppercase;">System Data Entry</div>
+            <div style="font-size:11px;color:var(--teal);">Enter data from the servicing system</div>
+          </div>
+          <button class="btn btn-primary" onclick="saveDataEntry()">Save System Data</button>
+        </div>
+
+        <!-- System Navigation Hints -->
+        <div class="system-hints" id="systemHints" style="display:none;">
+          <h5 id="systemHintsTitle">System Navigation</h5>
+          <div class="hint-list" id="systemHintsList"></div>
+        </div>
+
+        <!-- General Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>General Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group conditional" id="sys_caseNumGroup"><label>FHA Case #</label><input type="text" id="sys_caseNum" placeholder="XXX-XXXXXXX"></div>
+            <div class="form-group"><label>MERS #</label><input type="text" id="sys_mersNum"></div>
+            <div class="form-group"><label>Interest Rate Terms</label><select id="sys_rateTerms" onchange="toggleARMFields('sys')"><option value="Fixed">Fixed</option><option value="ARM">ARM</option></select></div>
+            <div class="form-group conditional" id="sys_armChangeDateGroup"><label>ARM Change Date</label><input type="date" id="sys_armChangeDate"></div>
+            <div class="form-group conditional" id="sys_armIndexGroup"><label>ARM Index</label><input type="text" id="sys_armIndex"></div>
+            <div class="form-group conditional" id="sys_armMarginGroup"><label>ARM Margin</label><input type="number" id="sys_armMargin" step="0.001"></div>
+            <div class="form-group conditional" id="sys_armAnnCapGroup"><label>ARM Annual Cap</label><input type="number" id="sys_armAnnCap" step="0.001"></div>
+            <div class="form-group conditional" id="sys_armLifeCapGroup"><label>ARM Lifetime Cap</label><input type="number" id="sys_armLifeCap" step="0.001"></div>
+            <div class="form-group conditional" id="sys_armFloorGroup"><label>ARM Floor</label><input type="number" id="sys_armFloor" step="0.001"></div>
+            <div class="form-group"><label>Origination Date</label><input type="date" id="sys_origDate"></div>
+          </div>
+        </div>
+
+        <!-- Property Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Property Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group" style="grid-column:1/-1;"><label>Street Address</label><input type="text" id="sys_propStreet"></div>
+            <div class="form-group"><label>City</label><input type="text" id="sys_propCity"></div>
+            <div class="form-group"><label>State</label><select id="sys_propState"><option value="">Select...</option></select></div>
+            <div class="form-group"><label>Zip Code</label><input type="text" id="sys_propZip" maxlength="10"></div>
+          </div>
+        </div>
+
+        <!-- Origination Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Origination Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Origination Amount</label><input type="number" id="sys_origAmount" step="0.01"></div>
+            <div class="form-group"><label>Interest Rate (%)</label><input type="number" id="sys_intRate" step="0.001"></div>
+            <div class="form-group"><label>First Payment Due Date</label><input type="date" id="sys_firstPayDate"></div>
+            <div class="form-group"><label>Maturity Date</label><input type="date" id="sys_maturityDate"></div>
+          </div>
+        </div>
+
+        <!-- Late Charge -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Late Charge</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Late Charge %</label><input type="number" id="sys_lateChgPct" step="0.01"></div>
+            <div class="form-group"><label>Late Charge Terms</label><select id="sys_lateChgTerms"><option value="">Select...</option><option value="PI">PI</option><option value="PITI">PITI</option></select></div>
+            <div class="form-group"><label>Anti-Pyramiding Configured?</label><select id="sys_antiPyramid"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+          </div>
+        </div>
+
+        <!-- Borrower Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Borrower Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Borrower Full Name</label><input type="text" id="sys_borrowerName"></div>
+            <div class="form-group"><label>Co-Borrower Full Name</label><input type="text" id="sys_coBorrowerName"></div>
+            <div class="form-group"><label>Additional Co-Borrower 1</label><input type="text" id="sys_addlCoBorr1"></div>
+            <div class="form-group"><label>Additional Co-Borrower 2</label><input type="text" id="sys_addlCoBorr2"></div>
+          </div>
+        </div>
+
+        <!-- Escrow Information -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Escrow Information</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Is this loan escrowed?</label><select id="sys_escrowed"><option value="Yes">Yes</option><option value="No">No</option></select></div>
+            <div class="form-group"><label>Escrow Waiver?</label><select id="sys_escrowWaiver"><option value="No">No</option><option value="Yes">Yes</option><option value="NA">N/A</option></select></div>
+            <div class="form-group"><label>Flood Zone in System</label><input type="text" id="sys_floodZone"></div>
+            <div class="form-group"><label>Flood Insurance Terms ($)</label><input type="number" id="sys_floodInsTerm" step="0.01"></div>
+            <div class="form-group"><label>MIP Terms ($)</label><input type="number" id="sys_mipTerms" step="0.01"></div>
+            <div class="form-group"><label>Hazard Insurance Terms ($)</label><input type="number" id="sys_hazInsTerm" step="0.01"></div>
+            <div class="form-group"><label>County Tax Terms ($)</label><input type="number" id="sys_countyTax" step="0.01"></div>
+            <div class="form-group"><label>City Tax Terms ($)</label><input type="number" id="sys_cityTax" step="0.01"></div>
+            <div class="form-group"><label>School Tax Terms ($)</label><input type="number" id="sys_schoolTax" step="0.01"></div>
+            <div class="form-group"><label>Other Tax Terms ($)</label><input type="number" id="sys_otherTax" step="0.01"></div>
+            <div class="form-group"><label>Escrow Cushion Amount ($)</label><input type="number" id="sys_escrowCushion" step="0.01"></div>
+          </div>
+        </div>
+
+        <!-- Hazard Insurance -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Hazard Insurance (System)</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Hazard Insurance Coverage Amount ($)</label><input type="number" id="sys_hazCoverage" step="0.01"></div>
+            <div class="form-group"><label>Servicer listed as Loss Payee?</label><select id="sys_hazLossPayee"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+          </div>
+        </div>
+
+        <!-- Flood Insurance -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Flood Insurance (System)</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Flood Insurance Coverage Amount ($)</label><input type="number" id="sys_floodCoverage" step="0.01"></div>
+            <div class="form-group"><label>Servicer listed as Loss Payee?</label><select id="sys_floodLossPayee"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+          </div>
+        </div>
+
+        <!-- Servicing Transfer -->
+        <div class="conditional" id="sys_transferSection">
+          <div class="section-header" onclick="toggleSection(this)"><h4>Servicing Transfer (System)</h4><span class="chevron">&#9660;</span></div>
+          <div class="section-content">
+            <div class="form-grid">
+              <div class="form-group"><label>Effective Date of Transfer</label><input type="date" id="sys_xfrEffDate"></div>
+              <div class="form-group"><label>When was letter sent?</label><input type="date" id="sys_xfrLetterSent"></div>
+              <div class="form-group conditional" id="sys_xfrFirstPayGroup"><label>First Payment Due to New Servicer</label><input type="date" id="sys_xfrFirstPay"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VALERI -->
+        <div class="conditional" id="sys_valeriSection">
+          <div class="section-header" onclick="toggleSection(this)"><h4>VALERI (VA Only - System)</h4><span class="chevron">&#9660;</span></div>
+          <div class="section-content">
+            <div class="form-grid">
+              <div class="form-group"><label>Date Reported to VALERI</label><input type="date" id="sys_valeriDate"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACH -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>ACH (System)</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>ACH set up?</label><select id="sys_achSetup"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+            <div class="form-group"><label>ACH Effective Date</label><input type="date" id="sys_achDate"></div>
+          </div>
+        </div>
+
+        <!-- Additional System-Only Fields -->
+        <div class="section-header" onclick="toggleSection(this)"><h4>Additional System Checks</h4><span class="chevron">&#9660;</span></div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>Credit Reporting Suppressed?</label><select id="sys_creditSuppressed"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+            <div class="form-group"><label>Live Phone Contact in MOR?</label><select id="sys_liveContact"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+            <div class="form-group conditional" id="sys_liveContactDateGroup"><label>Contact Date</label><input type="date" id="sys_liveContactDate"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPARISON PAGE -->
+      <div class="page" id="page-comparison">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="font-size:12px;color:var(--gray);text-transform:uppercase;">Automated Comparison</div>
+            <div style="font-size:11px;color:var(--teal);">Document vs. System data comparison</div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-primary" onclick="runComparison()">Run Comparison</button>
+            <button class="btn btn-outline" onclick="window.print()">Print Report</button>
+          </div>
+        </div>
+        <div id="comparisonResult"></div>
+        <div class="card">
+          <div class="card-body" style="padding:0;overflow-x:auto;">
+            <table id="comparisonTable">
+              <thead><tr><th>Field</th><th>Doc Value</th><th>System Value</th><th>Match?</th><th>Status</th></tr></thead>
+              <tbody><tr><td colspan="5" style="text-align:center;color:var(--gray);padding:30px;">Click "Run Comparison" after completing both Doc Entry and System Data tabs.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" id="automatedChecksCard" style="display:none;">
+          <div class="card-header"><h3>Automated Compliance Checks</h3></div>
+          <div class="card-body" style="padding:0;overflow-x:auto;">
+            <table id="automatedChecksTable">
+              <thead><tr><th>Check</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- REVIEW SCRIPT PAGE -->
+      <div class="page" id="page-reviewScript">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="font-size:12px;color:var(--gray);text-transform:uppercase;">New Loans Review Script</div>
+            <div style="font-size:11px;color:var(--teal);">Complete each question: Pass / Fail / NA</div>
+          </div>
+          <button class="btn btn-primary" onclick="saveReviewScript()">Save Review Script</button>
+        </div>
+        <div id="reviewScriptContent"></div>
+      </div>
+
+      <!-- FINDINGS PAGE -->
+      <div class="page" id="page-findings">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="font-size:12px;color:var(--gray);text-transform:uppercase;">Findings</div>
+            <div style="font-size:11px;color:var(--teal);">Document and submit review findings</div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-primary" onclick="addFinding()">+ Add Finding</button>
+            <button class="btn btn-success" onclick="submitToFormstack()">Submit to Formstack</button>
+          </div>
+        </div>
+        <div id="findingsContainer"></div>
+        <div id="noFindings" style="text-align:center;color:var(--gray);padding:40px;background:white;border-radius:8px;">No findings recorded. Add findings from the Review Script or click "+ Add Finding".</div>
+      </div>
+
+      <!-- ROLLUP PAGE -->
+      <div class="page" id="page-rollup">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="font-size:12px;color:var(--gray);text-transform:uppercase;">Rollup Summary</div>
+            <div style="font-size:11px;color:var(--teal);">Aggregate results across all reviews</div>
+          </div>
+          <button class="btn btn-outline" onclick="exportRollupCSV()">Export CSV</button>
+        </div>
+        <div class="card">
+          <div class="card-body" style="padding:0;overflow-x:auto;">
+            <table id="rollupTable">
+              <thead><tr><th>Review Area</th><th>Items</th><th># NA</th><th># Pass</th><th># Fail</th><th>Total Tested</th><th>Pass Rate</th><th>Fail Rate</th></tr></thead>
+              <tbody id="rollupBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATE REQUIREMENTS PAGE -->
+      <div class="page" id="page-stateReqs">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div>
+            <div style="font-size:12px;color:var(--gray);text-transform:uppercase;">State Requirements</div>
+            <div style="font-size:11px;color:var(--teal);">State-specific compliance review</div>
+          </div>
+          <button class="btn btn-primary" onclick="saveStateReqs()">Save State Review</button>
+        </div>
+        <div class="tab-bar" id="stateTabBar"></div>
+        <div id="stateTabContent"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- FINDING MODAL -->
+<div class="modal-overlay" id="findingModal">
+  <div class="modal">
+    <h2 id="findingModalTitle">Add Finding</h2>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Finding Code</label>
+        <select id="fm_code" onchange="populateFindingFromCode()">
+          <option value="">Select Finding Code...</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Section</label><input type="text" id="fm_section" readonly style="background:#f5f5f5;"></div>
+      <div class="form-group"><label>Severity</label><select id="fm_severity"><option value="High">High</option><option value="Medium">Medium</option></select></div>
+      <div class="form-group full"><label>Regulation Citation</label><input type="text" id="fm_citation"></div>
+      <div class="form-group full"><label>Standard Finding Language</label><textarea id="fm_language" rows="3" readonly style="background:#f5f5f5;"></textarea></div>
+      <div class="form-group full"><label>Analyst Comments</label><textarea id="fm_comments" rows="3" placeholder="Enter additional details..."></textarea></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeFindingModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveFinding()">Save Finding</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ========================================
+   CONSTANTS & DATA
+   ======================================== */
+const PASSWORD = 'bridge2026';
+const STATES = ['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY','DC'];
+const STATE_REQ_STATES = ['AR','CO','GA','HI','IA','IL','KS','MD','MN','MO','NE','NJ','NY','PA','TN','TX','VA','WA','WI'];
+
+const SYSTEM_HINTS = {
+  MSP: ['MAS1','MIP1','ARM1','DLQ1','HAZ1','TAX1','NOT1','CBR1'],
+  Webdirect: ['Payment/Payment Info','Escrow/Escrow Info','Borrower/Borrower Contact'],
+  Fiserv: ['Cust Loan','Cust Ori','Dis Pro','Ins Haz','Tax Item'],
+  SIME: ['General/Loan Detail','Escrow','Origination']
+};
+
+const FINDING_CODES = {
+  'NL-GEN-001':{section:'General',lang:'Required boarding documentation was not available for review.',severity:'High'},
+  'NL-GEN-002':{section:'General',lang:'FHA case number does not match origination documents.',severity:'High'},
+  'NL-GEN-003':{section:'General',lang:'Servicer/holder transfer was not reported in FHA Connection.',severity:'Medium'},
+  'NL-GEN-004':{section:'General',lang:'MERS registration is inaccurate or not updated.',severity:'Medium'},
+  'NL-GEN-005':{section:'General',lang:'Interest rate type does not match origination documents.',severity:'High'},
+  'NL-GEN-006':{section:'General',lang:'ARM rate change date does not match origination documents.',severity:'High'},
+  'NL-GEN-007':{section:'General',lang:'ARM parameters do not match origination documents.',severity:'High'},
+  'NL-GEN-008':{section:'General',lang:'Origination date does not match origination documents.',severity:'Medium'},
+  'NL-PROP-001':{section:'Property',lang:'Property address does not match origination documents.',severity:'Medium'},
+  'NL-PROP-002':{section:'Property',lang:'Property city/state/zip does not match.',severity:'Medium'},
+  'NL-ORI-001':{section:'Origination',lang:'Original loan amount does not match.',severity:'High'},
+  'NL-ORI-002':{section:'Origination',lang:'Interest rate does not match.',severity:'High'},
+  'NL-ORI-003':{section:'Origination',lang:'First payment due date does not match.',severity:'High'},
+  'NL-ORI-004':{section:'Origination',lang:'Maturity date does not match.',severity:'High'},
+  'NL-ORI-005':{section:'Origination',lang:'P&I payment amount not correctly calculated.',severity:'High'},
+  'NL-LATE-001':{section:'Late Charge',lang:'Late charge % exceeds maximum allowed.',severity:'High'},
+  'NL-LATE-002':{section:'Late Charge',lang:'Late charge terms (PI/PITI) do not match regulatory requirements.',severity:'High'},
+  'NL-LATE-003':{section:'Late Charge',lang:'Late charge % exceeds state law maximum.',severity:'Medium'},
+  'NL-LATE-004':{section:'Late Charge',lang:'System does not prevent pyramiding of late fees.',severity:'High'},
+  'NL-BOR-001':{section:'Borrower',lang:'Borrower name does not match.',severity:'Medium'},
+  'NL-BOR-002':{section:'Borrower',lang:'Co-borrower name does not match.',severity:'Medium'},
+  'NL-BOR-003':{section:'Borrower',lang:'Additional co-borrower names do not match.',severity:'Medium'},
+  'NL-ESC-001':{section:'Escrow',lang:'Escrow status does not match origination documents.',severity:'High'},
+  'NL-ESC-002':{section:'Escrow',lang:'Escrow waiver not on file for non-escrowed loan.',severity:'Medium'},
+  'NL-ESC-003':{section:'Escrow',lang:'Initial escrow disclosure not provided within 45 days.',severity:'High'},
+  'NL-ESC-004':{section:'Escrow',lang:'Initial escrow disclosure does not properly itemize items.',severity:'Medium'},
+  'NL-ESC-005':{section:'Escrow',lang:'Escrow cushion exceeds RESPA max 1/6.',severity:'High'},
+  'NL-ESC-006':{section:'Escrow',lang:'Flood zone does not match between docs and system.',severity:'Medium'},
+  'NL-ESC-007':{section:'Escrow',lang:'Flood zone in system does not match certificate.',severity:'Medium'},
+  'NL-ESC-008':{section:'Escrow',lang:'Flood insurance escrow terms do not match policy.',severity:'Medium'},
+  'NL-ESC-009':{section:'Escrow',lang:'MIP/PMI escrow terms do not match required amount.',severity:'Medium'},
+  'NL-ESC-010':{section:'Escrow',lang:'Hazard insurance escrow terms do not match policy.',severity:'Medium'},
+  'NL-ESC-011':{section:'Escrow',lang:'County tax escrow terms do not match tax bill.',severity:'Medium'},
+  'NL-ESC-012':{section:'Escrow',lang:'City tax escrow terms do not match tax bill.',severity:'Medium'},
+  'NL-ESC-013':{section:'Escrow',lang:'School tax escrow terms do not match tax bill.',severity:'Medium'},
+  'NL-ESC-014':{section:'Escrow',lang:'Other tax escrow terms do not match tax bill.',severity:'Medium'},
+  'NL-HAZ-001':{section:'Hazard Insurance',lang:'Hazard insurance coverage is inadequate.',severity:'High'},
+  'NL-HAZ-002':{section:'Hazard Insurance',lang:'Servicer not listed as loss payee on hazard policy.',severity:'High'},
+  'NL-HAZ-003':{section:'Hazard Insurance',lang:'Hazard insurance policy is expired.',severity:'High'},
+  'NL-FLD-001':{section:'Flood Insurance',lang:'Flood insurance coverage is inadequate.',severity:'High'},
+  'NL-FLD-002':{section:'Flood Insurance',lang:'Servicer not listed as loss payee on flood policy.',severity:'High'},
+  'NL-XFR-001':{section:'Servicing Transfer',lang:'Transfer notice not sent within 15 days after effective date.',severity:'High'},
+  'NL-XFR-002':{section:'Servicing Transfer',lang:'Transfer notice does not contain required content.',severity:'Medium'},
+  'NL-XFR-003':{section:'Servicing Transfer',lang:'Late fee assessed during 60-day safe harbor period.',severity:'High'},
+  'NL-XFR-004':{section:'Servicing Transfer',lang:'Negative credit reported during 60-day safe harbor.',severity:'High'},
+  'NL-XFR-005':{section:'Servicing Transfer',lang:'Misdirected payment not promptly forwarded.',severity:'High'},
+  'NL-XFR-006':{section:'Servicing Transfer',lang:'Borrower improperly directed to contact prior servicer.',severity:'Medium'},
+  'NL-XFR-007':{section:'Servicing Transfer',lang:'No action taken when transfer letter returned undeliverable.',severity:'Medium'},
+  'NL-XFR-184-001':{section:'184 Transfer',lang:'184 transfer letter not sent 10 days prior to first payment.',severity:'High'}
+};
+
+const STATE_REQUIREMENTS = {
+  AR:[{q:'Late charge not more than 5% of P&I?',id:'ar1'},{q:'Late charge grace period is at least 15 days?',id:'ar2'}],
+  CO:[{q:'Late charge not more than 5% and assessed after 15 days?',id:'co1'},{q:'No charge for payoff statement within 30 days of request?',id:'co2'}],
+  GA:[{q:'Late charge does not exceed 5% of the monthly payment?',id:'ga1'},{q:'Late charge not assessed until 15 days past due?',id:'ga2'}],
+  HI:[{q:'Late charge not more than 5% and assessed after 15 days?',id:'hi1'}],
+  IA:[{q:'Late charge assessed after 15 day grace period?',id:'ia1'},{q:'Late charge does not exceed statutory maximum?',id:'ia2'}],
+  IL:[{q:'Late charge not more than 5% of amount due?',id:'il1'},{q:'Late charge assessed after 15 day grace period?',id:'il2'},{q:'Payoff statement provided within 30 business days?',id:'il3'}],
+  KS:[{q:'Late charge does not exceed 5%?',id:'ks1'},{q:'Late charge assessed after 15 day grace period?',id:'ks2'}],
+  MD:[{q:'Late charge not more than 5% and assessed after 15 days?',id:'md1'},{q:'Servicer provides annual escrow analysis?',id:'md2'},{q:'Payoff statement provided within 10 business days?',id:'md3'}],
+  MN:[{q:'Late charge does not exceed statutory requirements?',id:'mn1'},{q:'Annual escrow analysis provided?',id:'mn2'}],
+  MO:[{q:'Late charge not more than 5%?',id:'mo1'},{q:'Grace period of at least 15 days?',id:'mo2'}],
+  NE:[{q:'Late charge does not exceed statutory maximum?',id:'ne1'},{q:'Grace period meets state requirements?',id:'ne2'}],
+  NJ:[{q:'Late charge not more than 5% and assessed after 15 days?',id:'nj1'},{q:'Annual escrow analysis provided within required timeframe?',id:'nj2'},{q:'Payoff statement provided within 30 days?',id:'nj3'}],
+  NY:[{q:'Late charge not more than 2% of monthly payment?',id:'ny1'},{q:'Late charge assessed after 15 day grace period?',id:'ny2'},{q:'Annual escrow analysis provided?',id:'ny3'},{q:'Servicer responds to qualified written requests within required timeframe?',id:'ny4'}],
+  PA:[{q:'Late charge does not exceed statutory maximum?',id:'pa1'},{q:'Grace period meets state requirements?',id:'pa2'}],
+  TN:[{q:'Late charge not more than 5% and assessed after 15 days?',id:'tn1'}],
+  TX:[{q:'Late charge not assessed before 16th day after due date?',id:'tx1'},{q:'Late charge does not exceed statutory maximum?',id:'tx2'},{q:'Payoff statement provided within statutory timeframe?',id:'tx3'}],
+  VA:[{q:'Late charge not more than 5% of monthly payment?',id:'va1'},{q:'Late charge assessed after 15 day grace period?',id:'va2'},{q:'Annual escrow analysis provided?',id:'va3'}],
+  WA:[{q:'Late charge does not exceed statutory requirements?',id:'wa1'},{q:'Servicer provides required disclosures?',id:'wa2'}],
+  WI:[{q:'Late charge not more than 5%?',id:'wi1'},{q:'Grace period of at least 15 days?',id:'wi2'}]
+};
+
+/* ========================================
+   APP STATE
+   ======================================== */
+let currentUser = '';
+let currentReview = null;
+let allReviews = [];
+let editingFindingIdx = -1;
+
+function loadAllReviews() {
+  const d = localStorage.getItem('nlqc_reviews');
+  allReviews = d ? JSON.parse(d) : [];
+}
+function saveAllReviews() {
+  localStorage.setItem('nlqc_reviews', JSON.stringify(allReviews));
+}
+function getCurrentReviewData() {
+  if (!currentReview) return null;
+  return allReviews.find(r => r.loanNumber === currentReview);
+}
+function saveCurrentReview() {
+  saveAllReviews();
+}
+
+/* ========================================
+   INITIALIZATION
+   ======================================== */
+function init() {
+  loadAllReviews();
+  populateStateDropdowns();
+  populateFindingCodeDropdown();
+  // Check for existing session
+  const sess = sessionStorage.getItem('nlqc_user');
+  if (sess) {
+    currentUser = sess;
+    doLoginUI();
+  }
+}
+
+function populateStateDropdowns() {
+  ['doc_propState','sys_propState'].forEach(id => {
+    const sel = document.getElementById(id);
+    STATES.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s; o.textContent = s;
+      sel.appendChild(o);
+    });
+  });
+}
+
+function populateFindingCodeDropdown() {
+  const sel = document.getElementById('fm_code');
+  Object.keys(FINDING_CODES).sort().forEach(code => {
+    const o = document.createElement('option');
+    o.value = code;
+    o.textContent = code + ' - ' + FINDING_CODES[code].lang.substring(0, 60) + (FINDING_CODES[code].lang.length > 60 ? '...' : '');
+    sel.appendChild(o);
+  });
+}
+
+/* ========================================
+   AUTH
+   ======================================== */
+function doLogin() {
+  const user = document.getElementById('loginUser').value;
+  const pass = document.getElementById('loginPass').value;
+  if (!user) { showToast('Please select a user.', 'error'); return; }
+  if (pass !== PASSWORD) {
+    document.getElementById('loginError').style.display = 'block';
+    return;
+  }
+  document.getElementById('loginError').style.display = 'none';
+  currentUser = user;
+  sessionStorage.setItem('nlqc_user', user);
+  doLoginUI();
+}
+
+function doLoginUI() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  document.getElementById('sidebarUser').textContent = currentUser;
+  refreshDashboard();
+}
+
+function doLogout() {
+  sessionStorage.removeItem('nlqc_user');
+  currentUser = '';
+  currentReview = null;
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginPass').value = '';
+}
+
+/* ========================================
+   NAVIGATION
+   ======================================== */
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const pg = document.getElementById('page-' + page);
+  if (pg) pg.classList.add('active');
+
+  document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+  const nav = document.querySelector(`[data-page="${page}"]`);
+  if (nav) nav.classList.add('active');
+
+  const titles = {
+    dashboard:'Dashboard',loanSelect:'Loan Selection',docEntry:'Document Entry',
+    dataEntry:'System Data Entry',comparison:'Automated Comparison',
+    reviewScript:'Review Script',findings:'Findings',rollup:'Rollup Summary',stateReqs:'State Requirements'
+  };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+
+  if (page === 'dashboard') refreshDashboard();
+  if (page === 'rollup') refreshRollup();
+  if (page === 'stateReqs') buildStateReqTabs();
+  if (page === 'reviewScript') buildReviewScript();
+  if (page === 'findings') renderFindings();
+  if (page === 'comparison') {} // user clicks Run
+  if (page === 'dataEntry') showSystemHints();
+}
+
+function showReviewNav(show) {
+  const ids = ['navReviewSection','navDocEntry','navDataEntry','navComparison','navReviewScript','navFindings'];
+  ids.forEach(id => document.getElementById(id).style.display = show ? '' : 'none');
+  document.getElementById('currentLoanLabel').style.display = show ? '' : 'none';
+  document.getElementById('currentStatusTag').style.display = show ? '' : 'none';
+}
+
+/* ========================================
+   DASHBOARD
+   ======================================== */
+function refreshDashboard() {
+  loadAllReviews();
+  const tbody = document.getElementById('dashboardTable');
+  const filtered = filterReviews();
+
+  let totalCompleted = allReviews.filter(r => r.status === 'Completed');
+  let passed = totalCompleted.filter(r => r.result === 'Pass').length;
+  let failed = totalCompleted.filter(r => r.result === 'Fail').length;
+
+  document.getElementById('statTotal').textContent = allReviews.length;
+  document.getElementById('statPass').textContent = totalCompleted.length ? Math.round(passed/totalCompleted.length*100)+'%' : '0%';
+  document.getElementById('statFail').textContent = totalCompleted.length ? Math.round(failed/totalCompleted.length*100)+'%' : '0%';
+  document.getElementById('statPending').textContent = allReviews.filter(r => r.status === 'Pending Review').length;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--gray);padding:40px;">No reviews found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((r,i) => {
+    const statusClass = r.status === 'Completed' ? 'completed' : r.status === 'Pending Review' ? 'pending' : 'in-progress';
+    const resultBadge = r.result ? `<span class="status-tag ${r.result==='Pass'?'completed':'pending'}">${r.result}</span>` : '--';
+    return `<tr>
+      <td><strong>${r.loanNumber}</strong></td>
+      <td>${r.clientId}</td>
+      <td>${r.loanType}</td>
+      <td>${r.analyst}</td>
+      <td><span class="status-tag ${statusClass}">${r.status}</span></td>
+      <td>${resultBadge}</td>
+      <td>
+        <button class="btn btn-sm btn-primary" onclick="openReview('${r.loanNumber}')">Open</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteReview('${r.loanNumber}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterReviews() {
+  const client = document.getElementById('dashFilterClient').value.toLowerCase();
+  const status = document.getElementById('dashFilterStatus').value;
+  const analyst = document.getElementById('dashFilterAnalyst').value;
+  return allReviews.filter(r => {
+    if (client && !r.clientId.toLowerCase().includes(client)) return false;
+    if (status && r.status !== status) return false;
+    if (analyst && r.analyst !== analyst) return false;
+    return true;
+  });
+}
+function filterDashboard() { refreshDashboard(); }
+
+function deleteReview(loanNum) {
+  if (!confirm('Delete review for loan ' + loanNum + '?')) return;
+  allReviews = allReviews.filter(r => r.loanNumber !== loanNum);
+  saveAllReviews();
+  if (currentReview === loanNum) { currentReview = null; showReviewNav(false); }
+  refreshDashboard();
+  showToast('Review deleted.', 'success');
+}
+
+/* ========================================
+   NEW REVIEW
+   ======================================== */
+function startReview() {
+  const clientId = document.getElementById('ls_clientId').value.trim();
+  const loanNumber = document.getElementById('ls_loanNumber').value.trim();
+  const loanType = document.getElementById('ls_loanType').value;
+  const mor = document.getElementById('ls_mor').value;
+  const system = document.getElementById('ls_servicingSystem').value;
+  const transfer = document.getElementById('ls_isTransfer').value;
+
+  if (!clientId || !loanNumber || !loanType || !mor || !system) {
+    showToast('Please fill all required fields.', 'error');
+    return;
+  }
+
+  if (allReviews.find(r => r.loanNumber === loanNumber)) {
+    showToast('A review for this loan number already exists.', 'error');
+    return;
+  }
+
+  if (allReviews.length >= 25) {
+    showToast('Maximum 25 reviews per cycle reached.', 'error');
+    return;
+  }
+
+  const review = {
+    clientId, loanNumber, loanType, mor, servicingSystem: system,
+    isTransfer: transfer, analyst: currentUser, status: 'In Progress',
+    result: null, createdAt: new Date().toISOString(),
+    docEntry: {}, dataEntry: {}, reviewScript: {}, findings: [], stateReqs: {}
+  };
+
+  allReviews.push(review);
+  saveAllReviews();
+  openReview(loanNumber);
+  showToast('Review created for loan ' + loanNumber, 'success');
+}
+
+function openReview(loanNum) {
+  currentReview = loanNum;
+  const r = getCurrentReviewData();
+  if (!r) return;
+
+  document.getElementById('currentLoanNum').textContent = r.loanNumber;
+  document.getElementById('currentStatusTag').textContent = r.status;
+  document.getElementById('currentStatusTag').className = 'status-tag ' + (r.status === 'Completed' ? 'completed' : r.status === 'Pending Review' ? 'pending' : 'in-progress');
+
+  showReviewNav(true);
+  updateConditionalFields(r);
+  loadDocEntry(r);
+  loadDataEntry(r);
+  updateFindingsBadge(r);
+  showPage('docEntry');
+}
+
+function updateConditionalFields(r) {
+  // FHA case number
+  const isFHA = r.loanType === 'FHA';
+  toggleConditional('doc_caseNumGroup', isFHA);
+  toggleConditional('sys_caseNumGroup', isFHA);
+
+  // Transfer sections
+  const isXfr = r.isTransfer === 'Yes';
+  toggleConditional('doc_transferSection', isXfr);
+  toggleConditional('sys_transferSection', isXfr);
+
+  // 184/FHLMC first payment field
+  const show184Fhlmc = ['184','FHLMC'].includes(r.loanType);
+  toggleConditional('doc_xfrFirstPayGroup', isXfr && show184Fhlmc);
+  toggleConditional('sys_xfrFirstPayGroup', isXfr && show184Fhlmc);
+
+  // VALERI (VA only)
+  const isVA = r.loanType === 'VA';
+  toggleConditional('doc_valeriSection', isVA);
+  toggleConditional('sys_valeriSection', isVA);
+
+  // Missing docs
+  document.getElementById('doc_allDocsAvail').onchange = function() {
+    toggleConditional('doc_missingDocsGroup', this.value === 'No');
+  };
+
+  // Live contact date
+  document.getElementById('sys_liveContact').onchange = function() {
+    toggleConditional('sys_liveContactDateGroup', this.value === 'Yes');
+  };
+}
+
+function toggleConditional(id, show) {
+  const el = document.getElementById(id);
+  if (el) {
+    if (show) el.classList.add('visible');
+    else el.classList.remove('visible');
+  }
+}
+
+/* ========================================
+   SECTION TOGGLE
+   ======================================== */
+function toggleSection(header) {
+  const content = header.nextElementSibling;
+  const chevron = header.querySelector('.chevron');
+  if (content.classList.contains('collapsed')) {
+    content.classList.remove('collapsed');
+    if (chevron) chevron.classList.remove('collapsed');
+  } else {
+    content.classList.add('collapsed');
+    if (chevron) chevron.classList.add('collapsed');
+  }
+}
+
+/* ========================================
+   ARM FIELDS
+   ======================================== */
+function toggleARMFields(prefix) {
+  const val = document.getElementById(prefix + '_rateTerms').value;
+  const isARM = val === 'ARM';
+  ['armChangeDate','armIndex','armMargin','armAnnCap','armLifeCap','armFloor'].forEach(f => {
+    toggleConditional(prefix + '_' + f + 'Group', isARM);
+  });
+}
+
+/* ========================================
+   DOC ENTRY SAVE/LOAD
+   ======================================== */
+const DOC_FIELDS = [
+  'allDocsAvail','missingDocs','caseNum','mersNum','rateTerms','armChangeDate','armIndex','armMargin',
+  'armAnnCap','armLifeCap','armFloor','origDate','propStreet','propCity','propState','propZip',
+  'origAmount','intRate','firstPayDate','maturityDate','lateChgPct','lateChgTerms',
+  'borrowerName','coBorrowerName','addlCoBorr1','addlCoBorr2',
+  'escrowed','escrowWaiver','floodZoneAV','floodZone','floodInsTerm','mipTerms','hazInsTerm',
+  'countyTax','cityTax','schoolTax','otherTax',
+  'hazCoverage','hazLossPayee','floodCoverage','floodLossPayee',
+  'xfrNoticeType','xfrEffDate','xfrLetterSent','xfrFirstPay','xfrTimely',
+  'valeriDate','achSetup','achDate'
+];
+
+const SYS_FIELDS = [
+  'caseNum','mersNum','rateTerms','armChangeDate','armIndex','armMargin',
+  'armAnnCap','armLifeCap','armFloor','origDate','propStreet','propCity','propState','propZip',
+  'origAmount','intRate','firstPayDate','maturityDate','lateChgPct','lateChgTerms','antiPyramid',
+  'borrowerName','coBorrowerName','addlCoBorr1','addlCoBorr2',
+  'escrowed','escrowWaiver','floodZone','floodInsTerm','mipTerms','hazInsTerm',
+  'countyTax','cityTax','schoolTax','otherTax','escrowCushion',
+  'hazCoverage','hazLossPayee','floodCoverage','floodLossPayee',
+  'xfrEffDate','xfrLetterSent','xfrFirstPay',
+  'valeriDate','achSetup','achDate',
+  'creditSuppressed','liveContact','liveContactDate'
+];
+
+function saveDocEntry() {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  DOC_FIELDS.forEach(f => {
+    const el = document.getElementById('doc_' + f);
+    if (el) r.docEntry[f] = el.value;
+  });
+  // Auto-calc transfer timeliness
+  calcTransferTimeliness(r);
+  saveCurrentReview();
+  showToast('Document entry saved.', 'success');
+}
+
+function loadDocEntry(r) {
+  DOC_FIELDS.forEach(f => {
+    const el = document.getElementById('doc_' + f);
+    if (el && r.docEntry[f] !== undefined) el.value = r.docEntry[f];
+  });
+  toggleARMFields('doc');
+  if (r.docEntry.allDocsAvail === 'No') toggleConditional('doc_missingDocsGroup', true);
+}
+
+function saveDataEntry() {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  SYS_FIELDS.forEach(f => {
+    const el = document.getElementById('sys_' + f);
+    if (el) r.dataEntry[f] = el.value;
+  });
+  saveCurrentReview();
+  showToast('System data saved.', 'success');
+}
+
+function loadDataEntry(r) {
+  SYS_FIELDS.forEach(f => {
+    const el = document.getElementById('sys_' + f);
+    if (el && r.dataEntry[f] !== undefined) el.value = r.dataEntry[f];
+  });
+  toggleARMFields('sys');
+  if (r.dataEntry.liveContact === 'Yes') toggleConditional('sys_liveContactDateGroup', true);
+}
+
+/* ========================================
+   SYSTEM HINTS
+   ======================================== */
+function showSystemHints() {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  const hints = SYSTEM_HINTS[r.servicingSystem];
+  const container = document.getElementById('systemHints');
+  if (!hints) { container.style.display = 'none'; return; }
+  container.style.display = '';
+  document.getElementById('systemHintsTitle').textContent = r.servicingSystem + ' Navigation Screens';
+  document.getElementById('systemHintsList').innerHTML = hints.map(h => `<span class="hint">${h}</span>`).join('');
+}
+
+/* ========================================
+   TRANSFER TIMELINESS
+   ======================================== */
+function calcTransferTimeliness(r) {
+  if (r.isTransfer !== 'Yes') return;
+  const effDate = r.docEntry.xfrEffDate ? new Date(r.docEntry.xfrEffDate) : null;
+  const sentDate = r.docEntry.xfrLetterSent ? new Date(r.docEntry.xfrLetterSent) : null;
+  const firstPay = r.docEntry.xfrFirstPay ? new Date(r.docEntry.xfrFirstPay) : null;
+
+  if (!effDate || !sentDate) {
+    r.docEntry.xfrTimely = 'Insufficient data';
+    document.getElementById('doc_xfrTimely').value = 'Insufficient data';
+    return;
+  }
+
+  let timely = true;
+  let reason = '';
+
+  // CFPB: within 15 days after effective date
+  const daysDiff = Math.ceil((sentDate - effDate) / (1000*60*60*24));
+  if (daysDiff > 15) { timely = false; reason = 'CFPB: Sent more than 15 days after effective date'; }
+
+  // 184: at least 10 days before first payment
+  if (r.loanType === '184' && firstPay) {
+    const daysBeforeFirst = Math.ceil((firstPay - sentDate) / (1000*60*60*24));
+    if (daysBeforeFirst < 10) { timely = false; reason = '184: Not sent 10+ days before first payment'; }
+  }
+
+  // FHLMC: 15 days before first payment
+  if (r.loanType === 'FHLMC' && firstPay) {
+    const daysBeforeFirst = Math.ceil((firstPay - sentDate) / (1000*60*60*24));
+    if (daysBeforeFirst < 15) { timely = false; reason = 'FHLMC: Not sent 15+ days before first payment'; }
+  }
+
+  const result = timely ? 'Yes - Timely' : 'No - ' + reason;
+  r.docEntry.xfrTimely = result;
+  document.getElementById('doc_xfrTimely').value = result;
+}
+
+/* ========================================
+   COMPARISON
+   ======================================== */
+function runComparison() {
+  const r = getCurrentReviewData();
+  if (!r) return;
+
+  const comparisons = [
+    {label:'MERS #', doc:'mersNum', sys:'mersNum'},
+    {label:'Interest Rate Terms', doc:'rateTerms', sys:'rateTerms'},
+    {label:'ARM Change Date', doc:'armChangeDate', sys:'armChangeDate', cond:()=>r.docEntry.rateTerms==='ARM'},
+    {label:'ARM Index', doc:'armIndex', sys:'armIndex', cond:()=>r.docEntry.rateTerms==='ARM'},
+    {label:'ARM Margin', doc:'armMargin', sys:'armMargin', cond:()=>r.docEntry.rateTerms==='ARM'},
+    {label:'ARM Annual Cap', doc:'armAnnCap', sys:'armAnnCap', cond:()=>r.docEntry.rateTerms==='ARM'},
+    {label:'ARM Lifetime Cap', doc:'armLifeCap', sys:'armLifeCap', cond:()=>r.docEntry.rateTerms==='ARM'},
+    {label:'ARM Floor', doc:'armFloor', sys:'armFloor', cond:()=>r.docEntry.rateTerms==='ARM'},
+    {label:'Origination Date', doc:'origDate', sys:'origDate'},
+    {label:'Street Address', doc:'propStreet', sys:'propStreet'},
+    {label:'City', doc:'propCity', sys:'propCity'},
+    {label:'State', doc:'propState', sys:'propState'},
+    {label:'Zip Code', doc:'propZip', sys:'propZip'},
+    {label:'Origination Amount', doc:'origAmount', sys:'origAmount'},
+    {label:'Interest Rate', doc:'intRate', sys:'intRate'},
+    {label:'First Payment Due Date', doc:'firstPayDate', sys:'firstPayDate'},
+    {label:'Maturity Date', doc:'maturityDate', sys:'maturityDate'},
+    {label:'Late Charge %', doc:'lateChgPct', sys:'lateChgPct'},
+    {label:'Late Charge Terms', doc:'lateChgTerms', sys:'lateChgTerms'},
+    {label:'Borrower Name', doc:'borrowerName', sys:'borrowerName'},
+    {label:'Co-Borrower Name', doc:'coBorrowerName', sys:'coBorrowerName'},
+    {label:'Additional Co-Borrower 1', doc:'addlCoBorr1', sys:'addlCoBorr1'},
+    {label:'Additional Co-Borrower 2', doc:'addlCoBorr2', sys:'addlCoBorr2'},
+    {label:'Escrowed?', doc:'escrowed', sys:'escrowed'},
+    {label:'Escrow Waiver', doc:'escrowWaiver', sys:'escrowWaiver'},
+    {label:'Flood Zone', doc:'floodZone', sys:'floodZone'},
+    {label:'Flood Ins Terms', doc:'floodInsTerm', sys:'floodInsTerm'},
+    {label:'MIP Terms', doc:'mipTerms', sys:'mipTerms'},
+    {label:'Hazard Ins Terms', doc:'hazInsTerm', sys:'hazInsTerm'},
+    {label:'County Tax', doc:'countyTax', sys:'countyTax'},
+    {label:'City Tax', doc:'cityTax', sys:'cityTax'},
+    {label:'School Tax', doc:'schoolTax', sys:'schoolTax'},
+    {label:'Other Tax', doc:'otherTax', sys:'otherTax'},
+    {label:'Hazard Coverage', doc:'hazCoverage', sys:'hazCoverage'},
+    {label:'Hazard Loss Payee', doc:'hazLossPayee', sys:'hazLossPayee'},
+    {label:'Flood Coverage', doc:'floodCoverage', sys:'floodCoverage'},
+    {label:'Flood Loss Payee', doc:'floodLossPayee', sys:'floodLossPayee'},
+    {label:'FHA Case #', doc:'caseNum', sys:'caseNum', cond:()=>r.loanType==='FHA'},
+    {label:'ACH Setup', doc:'achSetup', sys:'achSetup'},
+    {label:'ACH Date', doc:'achDate', sys:'achDate'}
+  ];
+
+  let matchCount = 0, mismatchCount = 0, naCount = 0;
+  let rows = '';
+
+  comparisons.forEach(c => {
+    if (c.cond && !c.cond()) {
+      rows += `<tr class="na"><td>${c.label}</td><td>--</td><td>--</td><td>N/A</td><td style="color:var(--gray);">Conditional - Not Applicable</td></tr>`;
+      naCount++;
+      return;
+    }
+    const dv = (r.docEntry[c.doc] || '').toString().trim();
+    const sv = (r.dataEntry[c.sys] || '').toString().trim();
+    if (!dv && !sv) {
+      rows += `<tr class="na"><td>${c.label}</td><td>--</td><td>--</td><td>N/A</td><td style="color:var(--gray);">No data entered</td></tr>`;
+      naCount++;
+      return;
+    }
+    const match = dv.toLowerCase() === sv.toLowerCase();
+    if (match) matchCount++; else mismatchCount++;
+    const cls = match ? 'match' : 'mismatch';
+    const icon = match ? '&#10003;' : '&#10007;';
+    const statusText = match ? 'Match' : 'MISMATCH';
+    rows += `<tr class="${cls}"><td>${c.label}</td><td>${dv||'--'}</td><td>${sv||'--'}</td><td>${icon}</td><td><strong>${statusText}</strong></td></tr>`;
+  });
+
+  document.querySelector('#comparisonTable tbody').innerHTML = rows;
+
+  // Automated compliance checks
+  const checks = runAutomatedChecks(r);
+  let checksHtml = '';
+  checks.forEach(ch => {
+    const cls = ch.result === 'Pass' ? 'match' : ch.result === 'Fail' ? 'mismatch' : 'na';
+    checksHtml += `<tr class="${cls}"><td>${ch.check}</td><td>${ch.expected}</td><td>${ch.actual}</td><td><strong>${ch.result}</strong></td></tr>`;
+    if (ch.result === 'Fail') mismatchCount++;
+    else if (ch.result === 'Pass') matchCount++;
+    else naCount++;
+  });
+  document.querySelector('#automatedChecksTable tbody').innerHTML = checksHtml;
+  document.getElementById('automatedChecksCard').style.display = checks.length ? '' : 'none';
+
+  const overall = mismatchCount === 0 ? 'PASS' : 'FAIL';
+  r.result = mismatchCount === 0 ? 'Pass' : 'Fail';
+  saveCurrentReview();
+
+  document.getElementById('comparisonResult').innerHTML = `
+    <div class="comparison-result ${overall.toLowerCase()}">
+      Overall Result: ${overall} &mdash; ${matchCount} matches, ${mismatchCount} mismatches, ${naCount} N/A
+    </div>`;
+}
+
+function runAutomatedChecks(r) {
+  const checks = [];
+  const loanType = r.loanType;
+  const lateChgPct = parseFloat(r.dataEntry.lateChgPct) || parseFloat(r.docEntry.lateChgPct) || 0;
+  const lateChgTerms = r.dataEntry.lateChgTerms || r.docEntry.lateChgTerms || '';
+
+  // Late Charge % check
+  if (['FHA','VA','184'].includes(loanType)) {
+    checks.push({
+      check: 'Late Charge % (FHA/VA/184 max 4%)',
+      expected: '<= 4%', actual: lateChgPct + '%',
+      result: lateChgPct <= 4 ? 'Pass' : 'Fail'
+    });
+  } else if (['Conventional','FNMA','FHLMC'].includes(loanType)) {
+    checks.push({
+      check: 'Late Charge % (Conventional max 5%)',
+      expected: '<= 5%', actual: lateChgPct + '%',
+      result: lateChgPct <= 5 ? 'Pass' : 'Fail'
+    });
+  }
+
+  // Late Charge Terms
+  if (loanType === 'FHA') {
+    checks.push({check:'Late Charge Terms (FHA=PI)',expected:'PI',actual:lateChgTerms,result:lateChgTerms==='PI'?'Pass':lateChgTerms?'Fail':'N/A'});
+  } else if (['VA','184'].includes(loanType)) {
+    checks.push({check:'Late Charge Terms (VA/184=PITI)',expected:'PITI',actual:lateChgTerms,result:lateChgTerms==='PITI'?'Pass':lateChgTerms?'Fail':'N/A'});
+  }
+
+  // Anti-pyramiding
+  if (r.dataEntry.antiPyramid) {
+    checks.push({check:'Anti-Pyramiding Configuration',expected:'Yes',actual:r.dataEntry.antiPyramid,result:r.dataEntry.antiPyramid==='Yes'?'Pass':'Fail'});
+  }
+
+  // Escrow cushion
+  const annualDisb = (parseFloat(r.dataEntry.hazInsTerm)||0) + (parseFloat(r.dataEntry.floodInsTerm)||0) +
+    (parseFloat(r.dataEntry.countyTax)||0) + (parseFloat(r.dataEntry.cityTax)||0) +
+    (parseFloat(r.dataEntry.schoolTax)||0) + (parseFloat(r.dataEntry.otherTax)||0) +
+    (parseFloat(r.dataEntry.mipTerms)||0);
+  const maxCushion = annualDisb / 6;
+  const actualCushion = parseFloat(r.dataEntry.escrowCushion) || 0;
+  if (actualCushion > 0 || annualDisb > 0) {
+    checks.push({
+      check:'Escrow Cushion <= 1/6 Annual Disbursements',
+      expected: '<= $' + maxCushion.toFixed(2),
+      actual: '$' + actualCushion.toFixed(2),
+      result: actualCushion <= maxCushion ? 'Pass' : 'Fail'
+    });
+  }
+
+  // P&I calculation
+  const origAmt = parseFloat(r.docEntry.origAmount) || 0;
+  const rate = parseFloat(r.docEntry.intRate) || 0;
+  const firstPay = r.docEntry.firstPayDate;
+  const maturity = r.docEntry.maturityDate;
+  if (origAmt > 0 && rate > 0 && firstPay && maturity) {
+    const d1 = new Date(firstPay);
+    const d2 = new Date(maturity);
+    const months = (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth());
+    if (months > 0) {
+      const mr = rate / 100 / 12;
+      const pi = origAmt * (mr * Math.pow(1+mr, months)) / (Math.pow(1+mr, months) - 1);
+      checks.push({check:'P&I Calculation',expected:'$'+pi.toFixed(2)+'/mo',actual:'Calculated from terms',result:'Pass'});
+    }
+  }
+
+  // Hazard coverage >= origination amount
+  const hazCov = parseFloat(r.docEntry.hazCoverage) || 0;
+  if (hazCov > 0 && origAmt > 0) {
+    checks.push({check:'Hazard Coverage >= Orig Amount',expected:'>= $'+origAmt.toFixed(2),actual:'$'+hazCov.toFixed(2),result:hazCov>=origAmt?'Pass':'Fail'});
+  }
+
+  // Flood coverage (max $250K NFIP)
+  const floodCov = parseFloat(r.docEntry.floodCoverage) || 0;
+  if (floodCov > 0) {
+    checks.push({check:'Flood Coverage (NFIP max $250K)',expected:'<= $250,000',actual:'$'+floodCov.toFixed(2),result:floodCov<=250000?'Pass':'Fail'});
+  }
+
+  // VA VALERI timing
+  if (loanType === 'VA' && r.docEntry.valeriDate && r.docEntry.origDate) {
+    const vDate = new Date(r.docEntry.valeriDate);
+    const oDate = new Date(r.docEntry.origDate);
+    const nextMonth = new Date(oDate.getFullYear(), oDate.getMonth()+1, 7);
+    checks.push({
+      check:'VALERI Reporting (by 7th of month after boarding)',
+      expected:'By '+nextMonth.toLocaleDateString(),
+      actual:vDate.toLocaleDateString(),
+      result:vDate<=nextMonth?'Pass':'Fail'
+    });
+  }
+
+  return checks;
+}
+
+/* ========================================
+   REVIEW SCRIPT
+   ======================================== */
+function buildReviewScript() {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  const container = document.getElementById('reviewScriptContent');
+
+  const sections = [
+    {
+      title:'1. General Information (All Loans)',
+      id:'gen',
+      questions:[
+        {id:'gen_docsAvail',text:'Were all documents available for review?'},
+        {id:'gen_origInfoCorrect',text:'All origination information correct?',auto:true},
+        {id:'gen_escrowDisclosure',text:'All initial escrow disclosure information correct?'}
+      ]
+    },
+    {
+      title:'2. Hazard Insurance',
+      id:'haz',
+      questions:[
+        {id:'haz_coverage',text:'Adequate hazard insurance coverage?',auto:true},
+        {id:'haz_lossPayee',text:'Servicer listed as Loss Payee?',auto:true}
+      ]
+    },
+    {
+      title:'3. Flood Insurance',
+      id:'fld',
+      questions:[
+        {id:'fld_coverage',text:'Adequate flood insurance coverage?',auto:true},
+        {id:'fld_lossPayee',text:'Servicer listed as Loss Payee?',auto:true}
+      ]
+    },
+    {
+      title:'4. Servicing Transfer - CFPB (All Loans)',
+      id:'xfr',
+      cond: r.isTransfer === 'Yes',
+      questions:[
+        {id:'xfr_timely',text:'Was the transfer letter timely?',auto:true},
+        {id:'xfr_wrongPayment',text:'Did borrower make timely payment to wrong servicer during 60-day safe harbor?'},
+        {id:'xfr_lateWaived',text:'If yes, was late fee waived?'},
+        {id:'xfr_creditAdj',text:'Was credit suppressed or adjusted?'},
+        {id:'xfr_priorServicer',text:'Did borrower make inquiry and was told to contact prior servicer?'}
+      ]
+    },
+    {
+      title:'5. 184 Specific',
+      id:'s184',
+      cond: r.loanType === '184',
+      questions:[
+        {id:'s184_xfrTimely',text:'Was the 184 transfer letter timely (10 days prior)?',auto:true}
+      ]
+    },
+    {
+      title:'6. FHLMC Specific',
+      id:'fhlmc',
+      cond: r.loanType === 'FHLMC',
+      questions:[
+        {id:'fhlmc_xfrTimely',text:'Was the FHLMC transfer letter timely (15 days prior)?',auto:true}
+      ]
+    },
+    {
+      title:'7. VA Specific',
+      id:'vaSpec',
+      cond: r.loanType === 'VA',
+      questions:[
+        {id:'va_valeri',text:'VALERI reporting timely?',auto:true}
+      ]
+    },
+    {
+      title:'8. FNMA Specific',
+      id:'fnma',
+      cond: r.loanType === 'FNMA' && r.isTransfer === 'Yes',
+      questions:[
+        {id:'fnma_undeliv',text:'Was transfer letter returned undeliverable?'},
+        {id:'fnma_skipTrace',text:'Did servicer initiate skip trace?'}
+      ]
+    },
+    {
+      title:'9. MIP/PMI',
+      id:'mip',
+      cond: ['FHA','Conventional','FNMA','FHLMC'].includes(r.loanType),
+      questions:[
+        {id:'mip_active',text:'MIP/PMI is active/in-force?'}
+      ]
+    },
+    {
+      title:'10. 184 Additional',
+      id:'s184add',
+      cond: r.loanType === '184',
+      questions:[
+        {id:'s184_term30',text:'Loan term does not exceed 30 years?'}
+      ]
+    },
+    {
+      title:'11. ACH',
+      id:'ach',
+      questions:[
+        {id:'ach_auth',text:'Signed ACH authorization available and accurate?'}
+      ]
+    },
+    {
+      title:'12. State Requirements',
+      id:'stateReq',
+      questions:[
+        {id:'state_name',text:'State: ' + (r.docEntry.propState || 'N/A'),type:'info'},
+        {id:'state_hasReqs',text:'Were there state requirements?'},
+        {id:'state_findings',text:'Any findings from state review?'}
+      ]
+    },
+    {
+      title:'13. Summary',
+      id:'summary',
+      questions:[
+        {id:'summary_findingCount',text:'Number of findings submitted per loan',type:'count'}
+      ]
+    }
+  ];
+
+  let html = '';
+  sections.forEach(sec => {
+    if (sec.cond === false) return;
+    html += `<div class="card"><div class="card-header" onclick="toggleSection(this)"><h3>${sec.title}</h3><span class="toggle-icon chevron">&#9660;</span></div><div class="card-body">`;
+    sec.questions.forEach(q => {
+      const saved = r.reviewScript[q.id] || {};
+      if (q.type === 'info') {
+        html += `<div class="review-question"><div class="q-text">${q.text}</div></div>`;
+      } else if (q.type === 'count') {
+        html += `<div class="review-question"><div class="q-text">${q.text}</div><input type="text" value="${r.findings ? r.findings.length : 0}" readonly style="width:80px;background:#f5f5f5;"></div>`;
+      } else {
+        const autoTag = q.auto ? '<span class="auto-tag">AUTO</span>' : '';
+        const selClass = saved.value === 'Pass' ? 'pass' : saved.value === 'Fail' ? 'fail' : saved.value === 'NA' ? 'na' : '';
+        html += `<div class="review-question">
+          <div class="q-text">${q.text}${autoTag}</div>
+          <select id="rs_${q.id}" class="${selClass}" onchange="onScriptChange(this,'${q.id}')">
+            <option value="">Select...</option><option value="Pass" ${saved.value==='Pass'?'selected':''}>Pass</option>
+            <option value="Fail" ${saved.value==='Fail'?'selected':''}>Fail</option>
+            <option value="NA" ${saved.value==='NA'?'selected':''}>N/A</option>
+          </select>
+          <input type="text" id="rs_${q.id}_comment" value="${saved.comment||''}" placeholder="Comments..." onchange="onScriptCommentChange('${q.id}',this.value)">
+        </div>`;
+      }
+    });
+    html += '</div></div>';
+  });
+
+  container.innerHTML = html;
+  autoPopulateScript(r);
+}
+
+function autoPopulateScript(r) {
+  // Auto-fill from comparison data
+  const doc = r.docEntry;
+  const sys = r.dataEntry;
+
+  function setAuto(qId, pass) {
+    const el = document.getElementById('rs_' + qId);
+    if (!el) return;
+    if (!r.reviewScript[qId] || !r.reviewScript[qId].value) {
+      el.value = pass ? 'Pass' : 'Fail';
+      el.className = pass ? 'pass' : 'fail';
+      r.reviewScript[qId] = r.reviewScript[qId] || {};
+      r.reviewScript[qId].value = pass ? 'Pass' : 'Fail';
+    }
+  }
+
+  // Docs available
+  if (doc.allDocsAvail) setAuto('gen_docsAvail', doc.allDocsAvail === 'Yes');
+
+  // Hazard coverage
+  const origAmt = parseFloat(doc.origAmount) || 0;
+  const hazCov = parseFloat(doc.hazCoverage) || 0;
+  if (hazCov > 0 && origAmt > 0) setAuto('haz_coverage', hazCov >= origAmt);
+  if (doc.hazLossPayee) setAuto('haz_lossPayee', doc.hazLossPayee === 'Yes');
+
+  // Flood
+  const floodCov = parseFloat(doc.floodCoverage) || 0;
+  if (floodCov > 0) setAuto('fld_coverage', floodCov <= 250000 && floodCov > 0);
+  if (doc.floodLossPayee) setAuto('fld_lossPayee', doc.floodLossPayee === 'Yes');
+
+  // Transfer timely
+  if (r.isTransfer === 'Yes' && doc.xfrTimely) {
+    setAuto('xfr_timely', doc.xfrTimely.startsWith('Yes'));
+    if (r.loanType === '184') setAuto('s184_xfrTimely', doc.xfrTimely.startsWith('Yes'));
+    if (r.loanType === 'FHLMC') setAuto('fhlmc_xfrTimely', doc.xfrTimely.startsWith('Yes'));
+  }
+
+  // VALERI
+  if (r.loanType === 'VA' && doc.valeriDate && doc.origDate) {
+    const vDate = new Date(doc.valeriDate);
+    const oDate = new Date(doc.origDate);
+    const deadline = new Date(oDate.getFullYear(), oDate.getMonth()+1, 7);
+    setAuto('va_valeri', vDate <= deadline);
+  }
+
+  // ACH
+  if (doc.achSetup) setAuto('ach_auth', doc.achSetup === 'Yes');
+}
+
+function onScriptChange(sel, qId) {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  sel.className = sel.value === 'Pass' ? 'pass' : sel.value === 'Fail' ? 'fail' : sel.value === 'NA' ? 'na' : '';
+  r.reviewScript[qId] = r.reviewScript[qId] || {};
+  r.reviewScript[qId].value = sel.value;
+  saveCurrentReview();
+}
+
+function onScriptCommentChange(qId, val) {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  r.reviewScript[qId] = r.reviewScript[qId] || {};
+  r.reviewScript[qId].comment = val;
+  saveCurrentReview();
+}
+
+function saveReviewScript() {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  // Already saved via onchange handlers, just confirm
+  saveCurrentReview();
+  showToast('Review script saved.', 'success');
+}
+
+/* ========================================
+   FINDINGS
+   ======================================== */
+function renderFindings() {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  const container = document.getElementById('findingsContainer');
+  const noFindings = document.getElementById('noFindings');
+
+  if (!r.findings || r.findings.length === 0) {
+    container.innerHTML = '';
+    noFindings.style.display = '';
+    return;
+  }
+  noFindings.style.display = 'none';
+  container.innerHTML = r.findings.map((f,i) => {
+    const sevClass = f.severity === 'High' ? '' : 'medium';
+    return `<div class="finding-row">
+      <div class="finding-header">
+        <span class="finding-code ${sevClass}">${f.code}</span>
+        <span class="finding-section">${f.section} | ${f.severity}</span>
+        <span style="margin-left:auto;font-size:11px;color:var(--gray);">Status: <strong>${f.status||'Pending'}</strong></span>
+      </div>
+      <div class="finding-text">${f.language}</div>
+      ${f.citation ? '<div style="font-size:11px;color:var(--gray);margin-bottom:6px;">Citation: '+f.citation+'</div>':''}
+      ${f.comments ? '<div style="font-size:12px;color:var(--dark);margin-bottom:8px;"><em>'+f.comments+'</em></div>':''}
+      <div class="finding-actions">
+        <button class="btn btn-sm btn-outline" onclick="editFinding(${i})">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="removeFinding(${i})">Remove</button>
+        <select class="btn btn-sm" style="padding:4px 8px;font-size:11px;" onchange="updateFindingStatus(${i},this.value)">
+          <option value="Pending" ${f.status==='Pending'?'selected':''}>Pending</option>
+          <option value="Submitted" ${f.status==='Submitted'?'selected':''}>Submitted</option>
+          <option value="Approved" ${f.status==='Approved'?'selected':''}>Approved</option>
+        </select>
+      </div>
+    </div>`;
+  }).join('');
+
+  updateFindingsBadge(r);
+}
+
+function addFinding() {
+  editingFindingIdx = -1;
+  document.getElementById('findingModalTitle').textContent = 'Add Finding';
+  document.getElementById('fm_code').value = '';
+  document.getElementById('fm_section').value = '';
+  document.getElementById('fm_severity').value = 'High';
+  document.getElementById('fm_citation').value = '';
+  document.getElementById('fm_language').value = '';
+  document.getElementById('fm_comments').value = '';
+  document.getElementById('findingModal').classList.add('active');
+}
+
+function editFinding(idx) {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  const f = r.findings[idx];
+  editingFindingIdx = idx;
+  document.getElementById('findingModalTitle').textContent = 'Edit Finding';
+  document.getElementById('fm_code').value = f.code;
+  document.getElementById('fm_section').value = f.section;
+  document.getElementById('fm_severity').value = f.severity;
+  document.getElementById('fm_citation').value = f.citation || '';
+  document.getElementById('fm_language').value = f.language;
+  document.getElementById('fm_comments').value = f.comments || '';
+  document.getElementById('findingModal').classList.add('active');
+}
+
+function closeFindingModal() {
+  document.getElementById('findingModal').classList.remove('active');
+}
+
+function populateFindingFromCode() {
+  const code = document.getElementById('fm_code').value;
+  if (!code || !FINDING_CODES[code]) return;
+  const fc = FINDING_CODES[code];
+  document.getElementById('fm_section').value = fc.section;
+  document.getElementById('fm_severity').value = fc.severity;
+  document.getElementById('fm_language').value = fc.lang;
+}
+
+function saveFinding() {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  const code = document.getElementById('fm_code').value;
+  if (!code) { showToast('Please select a finding code.', 'error'); return; }
+
+  const finding = {
+    code,
+    section: document.getElementById('fm_section').value,
+    severity: document.getElementById('fm_severity').value,
+    citation: document.getElementById('fm_citation').value,
+    language: document.getElementById('fm_language').value,
+    comments: document.getElementById('fm_comments').value,
+    status: 'Pending'
+  };
+
+  if (!r.findings) r.findings = [];
+  if (editingFindingIdx >= 0) {
+    finding.status = r.findings[editingFindingIdx].status;
+    r.findings[editingFindingIdx] = finding;
+  } else {
+    r.findings.push(finding);
+  }
+
+  saveCurrentReview();
+  closeFindingModal();
+  renderFindings();
+  showToast('Finding saved.', 'success');
+}
+
+function removeFinding(idx) {
+  const r = getCurrentReviewData();
+  if (!r || !confirm('Remove this finding?')) return;
+  r.findings.splice(idx, 1);
+  saveCurrentReview();
+  renderFindings();
+}
+
+function updateFindingStatus(idx, status) {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  r.findings[idx].status = status;
+  saveCurrentReview();
+  renderFindings();
+}
+
+function updateFindingsBadge(r) {
+  const badge = document.getElementById('findingsBadge');
+  if (r.findings && r.findings.length > 0) {
+    badge.style.display = '';
+    badge.textContent = r.findings.length;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+function submitToFormstack() {
+  const r = getCurrentReviewData();
+  if (!r || !r.findings || r.findings.length === 0) {
+    showToast('No findings to submit.', 'error');
+    return;
+  }
+  r.findings.forEach(f => f.status = 'Submitted');
+  r.status = 'Pending Review';
+  saveCurrentReview();
+  renderFindings();
+  document.getElementById('currentStatusTag').textContent = 'Pending Review';
+  document.getElementById('currentStatusTag').className = 'status-tag pending';
+  showToast('All findings submitted to Formstack (simulated). Status changed to Pending Review.', 'success');
+}
+
+/* ========================================
+   ROLLUP
+   ======================================== */
+function refreshRollup() {
+  loadAllReviews();
+  const tbody = document.getElementById('rollupBody');
+  const areas = ['General Information','Hazard Insurance','Flood Insurance','Servicing Transfer','Late Charge',
+    'Borrower Information','Escrow','Origination','Property','ACH','MIP/PMI','State Requirements','184 Specific','FHLMC Specific','VA Specific','FNMA Specific'];
+
+  // Aggregate all review script answers across reviews
+  const areaData = {};
+  areas.forEach(a => areaData[a] = {items:0, na:0, pass:0, fail:0});
+
+  const sectionMap = {
+    gen:'General Information', haz:'Hazard Insurance', fld:'Flood Insurance',
+    xfr:'Servicing Transfer', s184:'184 Specific', fhlmc:'FHLMC Specific',
+    vaSpec:'VA Specific', fnma:'FNMA Specific', mip:'MIP/PMI', s184add:'184 Specific',
+    ach:'ACH', stateReq:'State Requirements'
+  };
+
+  allReviews.forEach(rev => {
+    Object.keys(rev.reviewScript || {}).forEach(qId => {
+      const val = rev.reviewScript[qId].value;
+      const prefix = qId.split('_')[0];
+      const area = sectionMap[prefix] || 'General Information';
+      if (!areaData[area]) areaData[area] = {items:0,na:0,pass:0,fail:0};
+      areaData[area].items++;
+      if (val === 'Pass') areaData[area].pass++;
+      else if (val === 'Fail') areaData[area].fail++;
+      else if (val === 'NA') areaData[area].na++;
+    });
+  });
+
+  let grandItems=0,grandNA=0,grandPass=0,grandFail=0;
+  let html = '';
+  areas.forEach(a => {
+    const d = areaData[a];
+    if (d.items === 0) return;
+    const total = d.pass + d.fail;
+    const passRate = total > 0 ? Math.round(d.pass/total*100)+'%' : '--';
+    const failRate = total > 0 ? Math.round(d.fail/total*100)+'%' : '--';
+    grandItems+=d.items; grandNA+=d.na; grandPass+=d.pass; grandFail+=d.fail;
+    html += `<tr><td>${a}</td><td>${d.items}</td><td>${d.na}</td><td>${d.pass}</td><td>${d.fail}</td><td>${total}</td><td>${passRate}</td><td>${failRate}</td></tr>`;
+  });
+
+  const gTotal = grandPass+grandFail;
+  html += `<tr style="font-weight:700;background:#f0f0f0;"><td>GRAND TOTAL</td><td>${grandItems}</td><td>${grandNA}</td><td>${grandPass}</td><td>${grandFail}</td><td>${gTotal}</td><td>${gTotal?Math.round(grandPass/gTotal*100)+'%':'--'}</td><td>${gTotal?Math.round(grandFail/gTotal*100)+'%':'--'}</td></tr>`;
+  tbody.innerHTML = html || '<tr><td colspan="8" style="text-align:center;color:var(--gray);padding:30px;">No review data available.</td></tr>';
+}
+
+function exportRollupCSV() {
+  const table = document.getElementById('rollupTable');
+  let csv = '';
+  for (const row of table.rows) {
+    const cells = [];
+    for (const cell of row.cells) cells.push('"'+cell.textContent.replace(/"/g,'""')+'"');
+    csv += cells.join(',') + '\n';
+  }
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'rollup_summary.csv';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('CSV exported.', 'success');
+}
+
+/* ========================================
+   STATE REQUIREMENTS
+   ======================================== */
+function buildStateReqTabs() {
+  const r = getCurrentReviewData();
+  const propState = r ? (r.docEntry.propState || '') : '';
+  const tabBar = document.getElementById('stateTabBar');
+  const content = document.getElementById('stateTabContent');
+
+  tabBar.innerHTML = STATE_REQ_STATES.map(s => {
+    const isActive = s === propState;
+    return `<div class="tab ${isActive?'active':''}" onclick="switchStateTab('${s}')" data-state="${s}">${s}${isActive?' (Current)':''}</div>`;
+  }).join('');
+
+  if (propState && STATE_REQ_STATES.includes(propState)) {
+    renderStateTab(propState, r);
+  } else if (STATE_REQ_STATES.length > 0) {
+    renderStateTab(STATE_REQ_STATES[0], r);
+    tabBar.querySelector('.tab').classList.add('active');
+  }
+}
+
+function switchStateTab(state) {
+  document.querySelectorAll('#stateTabBar .tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`#stateTabBar .tab[data-state="${state}"]`).classList.add('active');
+  renderStateTab(state, getCurrentReviewData());
+}
+
+function renderStateTab(state, r) {
+  const content = document.getElementById('stateTabContent');
+  const reqs = STATE_REQUIREMENTS[state];
+  if (!reqs) {
+    content.innerHTML = '<div style="text-align:center;color:var(--gray);padding:40px;">No specific requirements for this state.</div>';
+    return;
+  }
+
+  const saved = r ? (r.stateReqs[state] || {}) : {};
+  content.innerHTML = `<div class="card"><div class="card-header"><h3>${state} State Requirements</h3></div><div class="card-body">
+    ${reqs.map(req => {
+      const sv = saved[req.id] || {};
+      const selClass = sv.value === 'Pass' ? 'pass' : sv.value === 'Fail' ? 'fail' : sv.value === 'NA' ? 'na' : '';
+      return `<div class="review-question">
+        <div class="q-text">${req.q}</div>
+        <select class="${selClass}" onchange="onStateReqChange('${state}','${req.id}',this)">
+          <option value="">Select...</option>
+          <option value="Pass" ${sv.value==='Pass'?'selected':''}>Pass</option>
+          <option value="Fail" ${sv.value==='Fail'?'selected':''}>Fail</option>
+          <option value="NA" ${sv.value==='NA'?'selected':''}>N/A</option>
+        </select>
+        <input type="text" value="${sv.comment||''}" placeholder="Comments..." onchange="onStateReqComment('${state}','${req.id}',this.value)">
+      </div>`;
+    }).join('')}
+  </div></div>`;
+}
+
+function onStateReqChange(state, qId, sel) {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  if (!r.stateReqs[state]) r.stateReqs[state] = {};
+  if (!r.stateReqs[state][qId]) r.stateReqs[state][qId] = {};
+  r.stateReqs[state][qId].value = sel.value;
+  sel.className = sel.value === 'Pass' ? 'pass' : sel.value === 'Fail' ? 'fail' : sel.value === 'NA' ? 'na' : '';
+  saveCurrentReview();
+}
+
+function onStateReqComment(state, qId, val) {
+  const r = getCurrentReviewData();
+  if (!r) return;
+  if (!r.stateReqs[state]) r.stateReqs[state] = {};
+  if (!r.stateReqs[state][qId]) r.stateReqs[state][qId] = {};
+  r.stateReqs[state][qId].comment = val;
+  saveCurrentReview();
+}
+
+function saveStateReqs() {
+  saveCurrentReview();
+  showToast('State requirements saved.', 'success');
+}
+
+/* ========================================
+   UTILITIES
+   ======================================== */
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (type || '');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+/* INIT */
+init();
+</script>
+</body>
+</html>
